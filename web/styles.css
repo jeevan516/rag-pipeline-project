@@ -186,3 +186,14 @@ tr:last-child td { border-bottom: 0; } td.num, th.num { text-align: right; font-
   .brand-sub { display: none; } .answer-text { font-size: var(--fs-md); }
   .hit summary { grid-template-columns: auto 1fr; } .hit summary .badge { grid-column: 1 / -1; justify-self: start; }
 }
+
+/* threshold lab */
+input[type="range"] { width: 100%; accent-color: var(--accent); min-height: 44px; cursor: pointer; }
+.big { font-size: var(--fs-xl); font-weight: 700; }
+.strong { font-weight: 700; }
+.sky.lab .zone-away { fill: var(--warn); opacity: 0.1; }
+.sky.lab .frozen-line { stroke: var(--ink-3); stroke-width: 1.5; stroke-dasharray: 2 5; }
+.sky.lab .row-label { fill: var(--ink-3); font-size: 12px; letter-spacing: 0.04em; }
+.sky.lab .dot { stroke-width: 2.5; fill: var(--surface-2); transition: cx var(--dur-2) var(--ease); }
+.sky.lab .dot.ok { stroke: var(--good); } .sky.lab .dot.off { stroke: var(--bad); }
+.sky.lab .dot.calibration { fill: var(--surface-2); } .sky.lab .dot.final { fill: none; }
