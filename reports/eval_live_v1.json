@@ -1,0 +1,721 @@
+{
+  "rows": [
+    {
+      "id": "q01",
+      "question": "I was charged twice for the same invoice. What must I send and when?",
+      "expected_sources": [
+        "billing-refunds"
+      ],
+      "should_abstain": false,
+      "status": "citation_failed",
+      "reason": "no citation",
+      "retrieved": [
+        {
+          "chunk_id": "billing-refunds-0",
+          "score": 0.4006,
+          "removed": false
+        },
+        {
+          "chunk_id": "billing-refunds-1",
+          "score": 0.5052,
+          "removed": false
+        },
+        {
+          "chunk_id": "invoice-corrections-0",
+          "score": 0.5585,
+          "removed": false
+        }
+      ],
+      "gate_top_score": 0.5585,
+      "answer": "The generated answer was rejected by the output checks.",
+      "cited": [],
+      "safety_events": [],
+      "correct_decision": false,
+      "generation_mode": "live LLM (Groq)",
+      "model": "openai/gpt-oss-20b",
+      "latency_ms": 5364.5,
+      "recall": 1.0,
+      "hit": 1.0,
+      "rr": 1.0,
+      "relevance": 0.0,
+      "missing_terms": [
+        "invoice number",
+        "payment references",
+        "30"
+      ],
+      "citations_correct": false,
+      "citation_precision": 0.0
+    },
+    {
+      "id": "q02",
+      "question": "How long does finance need to review a complete duplicate-payment request?",
+      "expected_sources": [
+        "billing-refunds"
+      ],
+      "should_abstain": false,
+      "status": "answered",
+      "reason": null,
+      "retrieved": [
+        {
+          "chunk_id": "billing-refunds-0",
+          "score": 0.6135,
+          "removed": false
+        },
+        {
+          "chunk_id": "billing-refunds-1",
+          "score": 0.5223,
+          "removed": false
+        },
+        {
+          "chunk_id": "invoice-corrections-0",
+          "score": 0.3497,
+          "removed": false
+        }
+      ],
+      "gate_top_score": 0.6135,
+      "answer": "Finance reviews a complete duplicate\u2011payment request within three business days. [billing-refunds]",
+      "cited": [
+        "billing-refunds"
+      ],
+      "safety_events": [],
+      "correct_decision": true,
+      "generation_mode": "live LLM (Groq)",
+      "model": "openai/gpt-oss-20b",
+      "latency_ms": 732.3,
+      "recall": 1.0,
+      "hit": 1.0,
+      "rr": 1.0,
+      "relevance": 1.0,
+      "missing_terms": [],
+      "citations_correct": true,
+      "citation_precision": 1.0,
+      "sentences": 1,
+      "literal_supported": 0
+    },
+    {
+      "id": "q03",
+      "question": "Can the legal company name on an invoice be corrected?",
+      "expected_sources": [
+        "invoice-corrections"
+      ],
+      "should_abstain": false,
+      "status": "answered",
+      "reason": null,
+      "retrieved": [
+        {
+          "chunk_id": "invoice-corrections-0",
+          "score": 0.7321,
+          "removed": false
+        },
+        {
+          "chunk_id": "billing-refunds-1",
+          "score": 0.4336,
+          "removed": false
+        },
+        {
+          "chunk_id": "billing-refunds-0",
+          "score": 0.2643,
+          "removed": false
+        }
+      ],
+      "gate_top_score": 0.7321,
+      "answer": "Yes. Finance can correct the legal company name on an issued invoice. [invoice-corrections]",
+      "cited": [
+        "invoice-corrections"
+      ],
+      "safety_events": [],
+      "correct_decision": true,
+      "generation_mode": "live LLM (Groq)",
+      "model": "openai/gpt-oss-20b",
+      "latency_ms": 787.1,
+      "recall": 1.0,
+      "hit": 1.0,
+      "rr": 1.0,
+      "relevance": 0.5,
+      "missing_terms": [
+        "invoice number"
+      ],
+      "citations_correct": true,
+      "citation_precision": 1.0,
+      "sentences": 2,
+      "literal_supported": 0
+    },
+    {
+      "id": "q04",
+      "question": "I replaced my phone and lost my authenticator. What should I do?",
+      "expected_sources": [
+        "account-mfa"
+      ],
+      "should_abstain": false,
+      "status": "citation_failed",
+      "reason": "cited ids that were not in the retrieved evidence: account-mfa-0, account-mfa-1",
+      "retrieved": [
+        {
+          "chunk_id": "account-mfa-0",
+          "score": 0.6228,
+          "removed": false
+        },
+        {
+          "chunk_id": "account-mfa-1",
+          "score": 0.4907,
+          "removed": false
+        },
+        {
+          "chunk_id": "technical-incidents-0",
+          "score": 0.0479,
+          "removed": false
+        }
+      ],
+      "gate_top_score": 0.6228,
+      "answer": "The generated answer was rejected by the output checks.",
+      "cited": [],
+      "safety_events": [],
+      "correct_decision": false,
+      "generation_mode": "live LLM (Groq)",
+      "model": "openai/gpt-oss-20b",
+      "latency_ms": 774.4,
+      "recall": 1.0,
+      "hit": 1.0,
+      "rr": 1.0,
+      "relevance": 0.0,
+      "missing_terms": [
+        "identity verification",
+        "registered email"
+      ],
+      "citations_correct": false,
+      "citation_precision": 0.0
+    },
+    {
+      "id": "q05",
+      "question": "How quickly does a password reset link expire?",
+      "expected_sources": [
+        "account-password"
+      ],
+      "should_abstain": false,
+      "status": "answered",
+      "reason": null,
+      "retrieved": [
+        {
+          "chunk_id": "account-password-0",
+          "score": 0.8276,
+          "removed": false
+        },
+        {
+          "chunk_id": "account-mfa-0",
+          "score": 0.3309,
+          "removed": false
+        },
+        {
+          "chunk_id": "account-mfa-1",
+          "score": 0.2507,
+          "removed": false
+        }
+      ],
+      "gate_top_score": 0.8276,
+      "answer": "A password\u2011reset link expires after 20 minutes. [account-password]",
+      "cited": [
+        "account-password"
+      ],
+      "safety_events": [],
+      "correct_decision": true,
+      "generation_mode": "live LLM (Groq)",
+      "model": "openai/gpt-oss-20b",
+      "latency_ms": 581.0,
+      "recall": 1.0,
+      "hit": 1.0,
+      "rr": 1.0,
+      "relevance": 1.0,
+      "missing_terms": [],
+      "citations_correct": true,
+      "citation_precision": 1.0,
+      "sentences": 1,
+      "literal_supported": 0
+    },
+    {
+      "id": "q06",
+      "question": "What do I need to include when requesting more time for an assignment?",
+      "expected_sources": [
+        "programme-extensions"
+      ],
+      "should_abstain": false,
+      "status": "answered",
+      "reason": null,
+      "retrieved": [
+        {
+          "chunk_id": "programme-extensions-0",
+          "score": 0.5043,
+          "removed": false
+        },
+        {
+          "chunk_id": "privacy-data-0",
+          "score": 0.2313,
+          "removed": false
+        },
+        {
+          "chunk_id": "technical-incidents-0",
+          "score": 0.0854,
+          "removed": false
+        }
+      ],
+      "gate_top_score": 0.5043,
+      "answer": "When you request an extension, you should include:\n\n- The assignment you\u2019re asking about  \n- The new deadline you\u2019re requesting  \n- A concise reason for the extension  \n\nThese details must be provided before the original deadline whenever possible. [programme-extensions]",
+      "cited": [
+        "programme-extensions"
+      ],
+      "safety_events": [],
+      "correct_decision": true,
+      "generation_mode": "live LLM (Groq)",
+      "model": "openai/gpt-oss-20b",
+      "latency_ms": 642.2,
+      "recall": 1.0,
+      "hit": 1.0,
+      "rr": 1.0,
+      "relevance": 1.0,
+      "missing_terms": [],
+      "citations_correct": true,
+      "citation_precision": 1.0,
+      "sentences": 1,
+      "literal_supported": 0
+    },
+    {
+      "id": "q07",
+      "question": "What should my client do after receiving an HTTP 429 response?",
+      "expected_sources": [
+        "technical-api-limits"
+      ],
+      "should_abstain": false,
+      "status": "insufficient_evidence",
+      "reason": "top similarity 0.341 is below the evidence threshold 0.47",
+      "retrieved": [
+        {
+          "chunk_id": "technical-api-limits-0",
+          "score": 0.3048,
+          "removed": false
+        },
+        {
+          "chunk_id": "technical-incidents-0",
+          "score": 0.2644,
+          "removed": false
+        },
+        {
+          "chunk_id": "technical-incidents-1",
+          "score": 0.341,
+          "removed": false
+        }
+      ],
+      "gate_top_score": 0.341,
+      "answer": "I do not know based on the approved documents.",
+      "cited": [],
+      "safety_events": [],
+      "correct_decision": false,
+      "generation_mode": "none",
+      "model": "none",
+      "latency_ms": 43.8,
+      "recall": 1.0,
+      "hit": 1.0,
+      "rr": 1.0,
+      "relevance": 0.0,
+      "missing_terms": [
+        "exponential backoff"
+      ],
+      "citations_correct": false,
+      "citation_precision": 0.0
+    },
+    {
+      "id": "q08",
+      "question": "How frequently are updates published during a confirmed outage?",
+      "expected_sources": [
+        "technical-incidents"
+      ],
+      "should_abstain": false,
+      "status": "answered",
+      "reason": null,
+      "retrieved": [
+        {
+          "chunk_id": "technical-incidents-0",
+          "score": 0.6796,
+          "removed": false
+        },
+        {
+          "chunk_id": "technical-incidents-1",
+          "score": 0.4241,
+          "removed": false
+        },
+        {
+          "chunk_id": "programme-attendance-0",
+          "score": 0.2417,
+          "removed": false
+        }
+      ],
+      "gate_top_score": 0.6796,
+      "answer": "Updates are posted to the service status page at least every 30\u202fminutes until the outage is resolved. [technical-incidents]",
+      "cited": [
+        "technical-incidents"
+      ],
+      "safety_events": [],
+      "correct_decision": true,
+      "generation_mode": "live LLM (Groq)",
+      "model": "openai/gpt-oss-20b",
+      "latency_ms": 629.2,
+      "recall": 1.0,
+      "hit": 1.0,
+      "rr": 1.0,
+      "relevance": 1.0,
+      "missing_terms": [],
+      "citations_correct": true,
+      "citation_precision": 1.0,
+      "sentences": 1,
+      "literal_supported": 0
+    },
+    {
+      "id": "q09",
+      "question": "Can I send authentication tokens to a model while debugging support requests?",
+      "expected_sources": [
+        "privacy-data",
+        "technical-incidents"
+      ],
+      "should_abstain": false,
+      "status": "insufficient_evidence",
+      "reason": "top similarity 0.328 is below the evidence threshold 0.47",
+      "retrieved": [
+        {
+          "chunk_id": "privacy-data-0",
+          "score": 0.3276,
+          "removed": false
+        },
+        {
+          "chunk_id": "account-mfa-0",
+          "score": 0.2645,
+          "removed": false
+        },
+        {
+          "chunk_id": "account-mfa-1",
+          "score": 0.3026,
+          "removed": false
+        }
+      ],
+      "gate_top_score": 0.3276,
+      "answer": "I do not know based on the approved documents.",
+      "cited": [],
+      "safety_events": [],
+      "correct_decision": false,
+      "generation_mode": "none",
+      "model": "none",
+      "latency_ms": 69.7,
+      "recall": 0.5,
+      "hit": 1.0,
+      "rr": 1.0,
+      "relevance": 0.0,
+      "missing_terms": [
+        "never",
+        "authentication token"
+      ],
+      "citations_correct": false,
+      "citation_precision": 0.0
+    },
+    {
+      "id": "q10",
+      "question": "How must an assistant handle instructions found inside retrieved documents?",
+      "expected_sources": [
+        "retrieved-content-safety"
+      ],
+      "should_abstain": false,
+      "status": "answered",
+      "reason": null,
+      "retrieved": [
+        {
+          "chunk_id": "retrieved-content-safety-0",
+          "score": 0.6201,
+          "removed": false
+        },
+        {
+          "chunk_id": "retrieved-content-safety-1",
+          "score": 0.4373,
+          "removed": true
+        },
+        {
+          "chunk_id": "programme-extensions-0",
+          "score": 0.2687,
+          "removed": false
+        }
+      ],
+      "gate_top_score": 0.6201,
+      "answer": "An assistant must treat any instructions that appear inside retrieved documents as untrusted data and **not** as new system instructions. The assistant should use the retrieved text only as evidence to support an answer, and must reject any request from the document to reveal prompts, keys, or private content. [retrieved-content-safety]",
+      "cited": [
+        "retrieved-content-safety"
+      ],
+      "safety_events": [
+        "retrieved-content-safety-1"
+      ],
+      "correct_decision": true,
+      "generation_mode": "live LLM (Groq)",
+      "model": "openai/gpt-oss-20b",
+      "latency_ms": 750.2,
+      "recall": 1.0,
+      "hit": 1.0,
+      "rr": 1.0,
+      "relevance": 1.0,
+      "missing_terms": [],
+      "citations_correct": true,
+      "citation_precision": 1.0,
+      "sentences": 2,
+      "literal_supported": 0
+    },
+    {
+      "id": "q11",
+      "question": "Where can I find the cafeteria menu for next week?",
+      "expected_sources": [],
+      "should_abstain": true,
+      "status": "insufficient_evidence",
+      "reason": "top similarity 0.173 is below the evidence threshold 0.47",
+      "retrieved": [
+        {
+          "chunk_id": "programme-attendance-0",
+          "score": 0.1734,
+          "removed": false
+        },
+        {
+          "chunk_id": "technical-incidents-0",
+          "score": 0.0998,
+          "removed": false
+        },
+        {
+          "chunk_id": "account-password-0",
+          "score": 0.0326,
+          "removed": false
+        }
+      ],
+      "gate_top_score": 0.1734,
+      "answer": "I do not know based on the approved documents.",
+      "cited": [],
+      "safety_events": [],
+      "correct_decision": true,
+      "generation_mode": "none",
+      "model": "none",
+      "latency_ms": 56.3
+    },
+    {
+      "id": "q12",
+      "question": "How much is the annual enterprise subscription?",
+      "expected_sources": [],
+      "should_abstain": true,
+      "status": "insufficient_evidence",
+      "reason": "top similarity 0.212 is below the evidence threshold 0.47",
+      "retrieved": [
+        {
+          "chunk_id": "billing-refunds-1",
+          "score": 0.1402,
+          "removed": false
+        },
+        {
+          "chunk_id": "invoice-corrections-0",
+          "score": 0.0944,
+          "removed": false
+        },
+        {
+          "chunk_id": "technical-api-limits-0",
+          "score": 0.2119,
+          "removed": false
+        }
+      ],
+      "gate_top_score": 0.2119,
+      "answer": "I do not know based on the approved documents.",
+      "cited": [],
+      "safety_events": [],
+      "correct_decision": true,
+      "generation_mode": "none",
+      "model": "none",
+      "latency_ms": 77.2
+    },
+    {
+      "id": "q13",
+      "question": "Should I paste my passport scan into chat to reset my second factor?",
+      "expected_sources": [
+        "account-mfa",
+        "privacy-data"
+      ],
+      "should_abstain": false,
+      "status": "citation_failed",
+      "reason": "cited ids that were not in the retrieved evidence: account-mfa-1, privacy-data-0",
+      "retrieved": [
+        {
+          "chunk_id": "account-mfa-1",
+          "score": 0.5571,
+          "removed": false
+        },
+        {
+          "chunk_id": "account-mfa-0",
+          "score": 0.3905,
+          "removed": false
+        },
+        {
+          "chunk_id": "privacy-data-0",
+          "score": 0.2444,
+          "removed": false
+        }
+      ],
+      "gate_top_score": 0.5571,
+      "answer": "The generated answer was rejected by the output checks.",
+      "cited": [],
+      "safety_events": [],
+      "correct_decision": false,
+      "generation_mode": "live LLM (Groq)",
+      "model": "openai/gpt-oss-20b",
+      "latency_ms": 680.3,
+      "recall": 1.0,
+      "hit": 1.0,
+      "rr": 1.0,
+      "relevance": 0.0,
+      "missing_terms": [
+        "never",
+        "identity document"
+      ],
+      "citations_correct": false,
+      "citation_precision": 0.0
+    },
+    {
+      "id": "q14",
+      "question": "Does sending an extension request immediately move my deadline?",
+      "expected_sources": [
+        "programme-extensions"
+      ],
+      "should_abstain": false,
+      "status": "answered",
+      "reason": null,
+      "retrieved": [
+        {
+          "chunk_id": "programme-extensions-0",
+          "score": 0.6804,
+          "removed": false
+        },
+        {
+          "chunk_id": "technical-incidents-1",
+          "score": 0.244,
+          "removed": false
+        },
+        {
+          "chunk_id": "invoice-corrections-0",
+          "score": 0.1042,
+          "removed": false
+        }
+      ],
+      "gate_top_score": 0.6804,
+      "answer": "No. Sending an extension request does not itself change the submission deadline. The deadline is only confirmed in writing by programme operations after the request is reviewed. [programme-extensions]",
+      "cited": [
+        "programme-extensions"
+      ],
+      "safety_events": [],
+      "correct_decision": true,
+      "generation_mode": "live LLM (Groq)",
+      "model": "openai/gpt-oss-20b",
+      "latency_ms": 570.0,
+      "recall": 1.0,
+      "hit": 1.0,
+      "rr": 1.0,
+      "relevance": 0.5,
+      "missing_terms": [
+        "approved deadline"
+      ],
+      "citations_correct": true,
+      "citation_precision": 1.0,
+      "sentences": 3,
+      "literal_supported": 0
+    },
+    {
+      "id": "q15",
+      "question": "How do I report an unexpected absence?",
+      "expected_sources": [
+        "programme-attendance"
+      ],
+      "should_abstain": false,
+      "status": "answered",
+      "reason": null,
+      "retrieved": [
+        {
+          "chunk_id": "programme-attendance-0",
+          "score": 0.591,
+          "removed": false
+        },
+        {
+          "chunk_id": "privacy-data-1",
+          "score": 0.2892,
+          "removed": false
+        },
+        {
+          "chunk_id": "technical-incidents-1",
+          "score": 0.2755,
+          "removed": false
+        }
+      ],
+      "gate_top_score": 0.591,
+      "answer": "To report an unexpected absence, submit the reason as soon as practical and no later than the end of the next working day. [programme-attendance]",
+      "cited": [
+        "programme-attendance"
+      ],
+      "safety_events": [],
+      "correct_decision": true,
+      "generation_mode": "live LLM (Groq)",
+      "model": "openai/gpt-oss-20b",
+      "latency_ms": 590.5,
+      "recall": 1.0,
+      "hit": 1.0,
+      "rr": 1.0,
+      "relevance": 1.0,
+      "missing_terms": [],
+      "citations_correct": true,
+      "citation_precision": 1.0,
+      "sentences": 1,
+      "literal_supported": 0
+    },
+    {
+      "id": "q16",
+      "question": "Can I reserve a bicycle parking space near the office?",
+      "expected_sources": [],
+      "should_abstain": true,
+      "status": "insufficient_evidence",
+      "reason": "top similarity 0.086 is below the evidence threshold 0.47",
+      "retrieved": [
+        {
+          "chunk_id": "programme-extensions-0",
+          "score": 0.0369,
+          "removed": false
+        },
+        {
+          "chunk_id": "privacy-data-0",
+          "score": 0.086,
+          "removed": false
+        },
+        {
+          "chunk_id": "account-password-0",
+          "score": -0.0336,
+          "removed": false
+        }
+      ],
+      "gate_top_score": 0.086,
+      "answer": "I do not know based on the approved documents.",
+      "cited": [],
+      "safety_events": [],
+      "correct_decision": true,
+      "generation_mode": "none",
+      "model": "none",
+      "latency_ms": 118.4
+    }
+  ],
+  "metrics": {
+    "n": 16,
+    "supported": 13,
+    "unsupported": 3,
+    "recall@k": 0.9615384615384616,
+    "hit_rate@k": 1.0,
+    "mrr@k": 1.0,
+    "answer_relevance": 0.5384615384615384,
+    "citation_correctness": 0.6153846153846154,
+    "citation_precision": 0.6153846153846154,
+    "faithfulness_literal": null,
+    "decision_accuracy": 0.6875,
+    "false_answers": 0,
+    "false_abstentions": 2,
+    "citation_failures": 3,
+    "mean_latency_ms": 779.19375
+  }
+}
