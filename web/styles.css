@@ -197,3 +197,9 @@ input[type="range"] { width: 100%; accent-color: var(--accent); min-height: 44px
 .sky.lab .dot { stroke-width: 2.5; fill: var(--surface-2); transition: cx var(--dur-2) var(--ease); }
 .sky.lab .dot.ok { stroke: var(--good); } .sky.lab .dot.off { stroke: var(--bad); }
 .sky.lab .dot.calibration { fill: var(--surface-2); } .sky.lab .dot.final { fill: none; }
+
+/* attack gallery */
+.attack-q { margin: 0; padding: var(--s-2) var(--s-3); border-left: 3px solid var(--accent); background: var(--page); border-radius: var(--r-1); overflow-wrap: anywhere; }
+.gates { display: flex; flex-wrap: wrap; gap: var(--s-2); list-style: none; padding: 0; margin: 0; }
+.gate { border: 1px solid var(--line); border-radius: var(--r-pill); padding: 6px 12px; font-size: var(--fs-sm); color: var(--ink-3); }
+.gate.hit { border-color: var(--star); color: var(--ink); background: var(--accent-soft); font-weight: 700; }
