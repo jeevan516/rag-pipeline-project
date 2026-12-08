@@ -23,3 +23,9 @@ Thumbs.db
 storage/
 solution/reports/*.json
 !solution/reports/reference_evaluation.md
+
+# Student implementation artifacts
+storage/
+reports/*.json
+shots/tmp/
+node_modules/
