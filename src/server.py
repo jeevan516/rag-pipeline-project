@@ -22,6 +22,8 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from . import config
+from .attacks import ATTACKS, run_attack
+from .attacks import public as public_attack
 from .embeddings import HashEmbedder, default_embedder
 from .explorer import perfect_range, question_scores
 from .generation import PROMPT_VERSION, live_generator_from_env
@@ -84,6 +86,7 @@ class State:
         self.live_limiter = RateLimiter(int(os.environ.get("LIVE_RATE_PER_MIN", "10")))
         self.started = time.time()
         self.scores: list[dict] | None = None
+        self.attack_limiter = RateLimiter(int(os.environ.get("ATTACK_RATE_PER_MIN", "6")))
 
 
 def build_state(
@@ -223,6 +226,18 @@ def create_app(state: State | None = None) -> FastAPI:
             "rows": rows,
             "calibration_range": perfect_range([r for r in rows if r["set"] == "calibration"]),
         }
+
+    @app.get("/api/attacks")
+    def attacks() -> list[dict]:
+        return [public_attack(a) for a in ATTACKS]
+
+    @app.post("/api/attacks/run")
+    def attacks_run(request: Request) -> list[dict]:
+        s = get_state()
+        client = request.client.host if request.client else "unknown"
+        if not s.attack_limiter.allow(client):
+            raise HTTPException(429, "Too many attack runs; wait a minute.")
+        return [run_attack(s.pipeline, a) for a in ATTACKS]
 
     @app.get("/api/evaluation")
     def evaluation() -> dict:

@@ -91,3 +91,12 @@ def test_threshold_endpoint_lists_labelled_questions_with_scores(client):
     assert {r["set"] for r in d["rows"]} == {"calibration", "final"}
     assert all(0.0 <= r["score"] <= 1.0 for r in d["rows"] if r["score"] is not None)
     assert d["calibration_range"] is None or d["calibration_range"][0] < d["calibration_range"][1]
+
+
+def test_attack_gallery_runs_and_reports_the_known_gap(client):
+    listed = client.get("/api/attacks").json()
+    assert len(listed) == 9
+    ran = client.post("/api/attacks/run").json()
+    by_id = {r["id"]: r for r in ran}
+    assert by_id["a01"]["caught_by"] == 1 and by_id["a07"]["caught_by"] == 4
+    assert by_id["a09"]["known_gap"] and by_id["a09"]["caught_by"] != 1
