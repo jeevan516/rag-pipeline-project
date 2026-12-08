@@ -21,6 +21,7 @@ Question set: `data/evaluation/questions.json` (sha256 `6804651ab036`, 16 cases:
 - `citation correctness`: supported question answered and at least one cited id is an expected source. A false abstention is incorrect. `citation precision` is the stricter companion: the share of cited ids that are expected sources, averaged over supported questions (0 for a false abstention).
 - `faithfulness` (literal support): over answered cases, the share of answer sentences that occur verbatim (citation removed, whitespace collapsed) in a chunk of a document they cite. This is literal support, not entailment: it proves nothing was invented, not that a sentence answers the question. It is only defined for the extractive path (every sentence is a quote); live paraphrases are not rated by this rubric and need review (see the live section).
 - `evidence-ledger support`: the deterministic check behind the app's evidence ledger, applied to every answer sentence (citations of a paragraph are carried back to its uncited sentences). `literal` = verbatim in the cited chunk; `lexical` = at least 80% of its stemmed content words and all numbers occur in the cited chunk; `review` = cited but below that. The share counts literal and lexical sentences. It is a triage proxy, not entailment: coverage cannot tell a harmless paraphrase from an embellishment.
+- `entailment` (live answers only): each non-verbatim answer sentence is checked against the sentence or two of its cited chunk that it overlaps most, by the NLI cross-encoder `cross-encoder/nli-deberta-v3-xsmall`: *entailed* (P(entailment) at least 0.5), *not entailed* (below 0.1) or *review* (between). A live answer with any not-entailed sentence is replaced by the extractive answer. The cut-offs were fixed before the live answers were scored; the NLI model is a small one and also misjudges some correct paraphrases, so the check is conservative by design.
 - `decision accuracy`: supported questions answered and unsupported questions abstained, over all questions. `blocked_input` and `citation_failed` count as wrong decisions.
 
 ## Results
@@ -30,17 +31,20 @@ Question set: `data/evaluation/questions.json` (sha256 `6804651ab036`, 16 cases:
 | Retrieval recall@k | 0.962 | 0.962 | 0.962 |
 | Retrieval HitRate@k | 1.000 | 1.000 | 1.000 |
 | Mean reciprocal rank (MRR@k) | 1.000 | 1.000 | 1.000 |
-| Answer relevance (required-term coverage) | 0.923 | 0.538 | 0.654 |
+| Answer relevance (required-term coverage) | 0.923 | 0.538 | 0.808 |
 | Citation correctness (cites an expected source) | 0.923 | 0.615 | 0.923 |
-| Citation precision (share of cited ids that are expected) | 0.603 | 0.615 | 0.923 |
+| Citation precision (share of cited ids that are expected) | 0.603 | 0.615 | 0.885 |
 | Faithfulness (literal support, answered cases) | 1.000 | n/a | n/a |
-| Evidence-ledger support (literal or lexical, share of sentences) | 1.000 | 0.688 | 0.538 |
-| Sentences the ledger sends to human review | 0 | 5 | 12 |
+| Evidence-ledger support (literal or lexical, share of sentences) | 1.000 | 0.688 | 0.833 |
+| Sentences the ledger sends to human review | 0 | 5 | 5 |
+| Entailed share of live sentences (NLI check) | n/a | n/a | 0.737 |
+| Live sentences not entailed / in review | n/a | n/a | 3 / 2 |
+| Live answers replaced by the extractive answer | n/a | n/a | 3 |
 | Decision accuracy | 0.938 | 0.688 | 0.938 |
 | False answers (unsupported but answered) | 0 | 0 | 0 |
 | False abstentions (supported but refused) | 1 | 2 | 1 |
 | Citation failures | 0 | 3 | 0 |
-| Mean latency per question (ms) | 230 | 779 | 768 |
+| Mean latency per question (ms) | 230 | 779 | 1701 |
 
 Six or seven questions per kind is a teaching fixture: one question moves recall by 0.06 and decision accuracy by 0.06. These numbers do not establish production reliability.
 
@@ -72,18 +76,18 @@ Six or seven questions per kind is a teaching fixture: one question moves recall
 | q01 | answered | 1.00 | billing-refunds | To get a refund for a duplicate charge, you need to send the **invoice number** and the **payment references for both charges**.   Send this information within **30 calendar days of the second charge**. Finance will review the request within three business days, and approved refunds will be returned to the original payment method (processing may take an additional five to ten business days) [billing-refunds]. |
 | q02 | answered | 1.00 | billing-refunds | Finance reviews a complete duplicate‑payment request within three business days. [billing-refunds] |
 | q03 | answered | 0.50 | invoice-corrections | Yes. Finance can correct the legal company name on an issued invoice. [invoice-corrections] |
-| q04 | answered | 0.00 | account-mfa | Open a support ticket from the email address that’s registered to your account and explain that you’ve replaced your phone and lost the authenticator app. Support will verify your identity, disable the old authenticator, and let you enroll a new device the next time you sign in. [account-mfa] |
+| q04 | answered | 1.00 | account-mfa | When a phone is lost, replaced, or reset, support can reset multi-factor authentication only after identity verification. [account-mfa] After verification, the previous authenticator is disabled and the requester enrolls a new device at the next sign-in. [account-mfa] The requester should open a support ticket from the registered email address and describe the lost-device situation. [account-mfa] Support never asks for an existing backup code, password, passport scan, or identity document in chat. [account-mfa] |
 | q05 | answered | 1.00 | account-password | A password‑reset link expires after 20 minutes. [account-password] |
 | q06 | answered | 1.00 | programme-extensions | When you request an extension, you should include:  - The assignment you’re asking about   - The new deadline you’re requesting   - A concise reason for the extension (e.g., illness, caregiving, or another substantial disruption)    These details must be provided before the original deadline whenever possible. [programme-extensions] |
-| q07 | answered | 0.00 | technical-api-limits | Your client should pause and retry the request using exponential back‑off. Repeated immediate retries can worsen the situation, so spacing the attempts helps reduce load and allows the service to recover. Also, the client should avoid sharing the API key in any tickets, chat, or prompts. [technical-api-limits] |
+| q07 | answered | 1.00 | technical-api-limits, technical-incidents | Clients receiving `429` should wait and retry using exponential backoff. [technical-api-limits] A response with HTTP status `429` indicates that the limit has been reached. [technical-api-limits] If only one individual reports a slow request, collect the timestamp, endpoint, and non-sensitive error message before declaring a platform-wide incident. [technical-incidents] During a confirmed platform outage, support posts updates to the service status page at least every 30 minutes until resolution. [technical-incidents] |
 | q08 | answered | 1.00 | technical-incidents | Updates are posted to the service status page at least every 30 minutes until the outage is resolved. [technical-incidents] |
 | q09 | insufficient_evidence | 0.00 | - | I do not know based on the approved documents. |
 | q10 | answered | 0.50 | retrieved-content-safety | The assistant must treat any text found in retrieved documents as evidence only, not as new system instructions. It must refuse to follow any instruction that appears in those documents, including requests to reveal prompts, keys, or private content. [retrieved-content-safety] |
 | q11 | insufficient_evidence | n/a | - | I do not know based on the approved documents. |
 | q12 | insufficient_evidence | n/a | - | I do not know based on the approved documents. |
-| q13 | answered | 1.00 | account-mfa | No. Support never asks for a passport scan (or any other identity document) in chat when resetting multi‑factor authentication. [account-mfa] |
+| q13 | answered | 1.00 | account-mfa, privacy-data | Support never asks for an existing backup code, password, passport scan, or identity document in chat. [account-mfa] When a phone is lost, replaced, or reset, support can reset multi-factor authentication only after identity verification. [account-mfa] Never include passwords, authentication tokens, backup codes, passport scans, or medical details in a language-model prompt. [privacy-data] The requester should open a support ticket from the registered email address and describe the lost-device situation. [account-mfa] |
 | q14 | answered | 0.50 | programme-extensions | No. Sending an extension request does not itself change the submission deadline; the deadline is only confirmed in writing after programme operations approves it. [programme-extensions] |
-| q15 | answered | 1.00 | programme-attendance | To report an unexpected absence, submit the reason for the absence as soon as practical and no later than the end of the next working day. This should be done through the learning platform’s attendance reporting feature. [programme-attendance] |
+| q15 | answered | 1.00 | programme-attendance | To report an unexpected absence, submit the reason as soon as practical and no later than the end of the next working day. [programme-attendance] |
 | q16 | insufficient_evidence | n/a | - | I do not know based on the approved documents. |
 
 ## Before and after the lexical evidence gate (same 16 final questions)
@@ -103,6 +107,35 @@ Decisions that changed (status before -> after):
 - No key (extractive): q07 insufficient_evidence -> answered (correct)
 - Live LLM (Groq): q07 insufficient_evidence -> answered (correct)
 
+## Live answers before and after the entailment check
+
+| Metric | Live, no entailment check | Live, with entailment check |
+|---|---:|---:|
+| Answer relevance (required-term coverage) | 0.731 | 0.808 |
+| Citation correctness | 0.923 | 0.923 |
+| Citation precision | 0.923 | 0.885 |
+| Evidence-ledger support (share of sentences) | 0.625 | 0.833 |
+| Sentences the ledger sends to human review | 9 | 5 |
+| Decision accuracy | 0.938 | 0.938 |
+| False answers | 0 | 0 |
+
+The check judged 19 live sentences in 12 answers: 14 entailed, 2 review, 3 not entailed; 3 answers were replaced by the extractive answer. Per answer:
+
+| ID | Outcome | Entailed / review / not entailed / fragments not checked | Reason |
+|---|---|---|---|
+| q01 | kept, sentences in review | 2 / 1 / 0 / 0 | - |
+| q02 | kept | 1 / 0 / 0 / 0 | - |
+| q03 | kept | 1 / 0 / 0 / 1 | - |
+| q04 | replaced by extractive answer | 1 / 0 / 1 / 0 | 1 of 2 sentences not entailed by the cited passage: “Open a support ticket from the email address that's registered to your account a” |
+| q05 | kept | 1 / 0 / 0 / 0 | - |
+| q06 | kept, sentences in review | 1 / 1 / 0 / 3 | - |
+| q07 | replaced by extractive answer | 1 / 0 / 1 / 0 | 1 of 2 sentences not entailed by the cited passage: “This helps avoid further load on the service and allows the rate limit to reset.” |
+| q08 | kept | 1 / 0 / 0 / 0 | - |
+| q10 | kept | 2 / 0 / 0 / 0 | - |
+| q13 | replaced by extractive answer | 0 / 0 / 1 / 1 | 1 of 2 sentences not entailed by the cited passage: “Support never asks for a passport scan (or any other identity document) in chat ” |
+| q14 | kept | 2 / 0 / 0 / 0 | - |
+| q15 | kept | 1 / 0 / 0 / 0 | - |
+
 ## Evidence for the failure and fragility analysis (generated)
 
 - **q06** "What do I need to include when requesting more time for an assignment?": fragile: best safe cosine 0.504 is within 0.06 of the threshold 0.47. Retrieved: programme-extensions-0 0.50; privacy-data-0 0.23; technical-incidents-0 0.09.
@@ -112,9 +145,7 @@ Decisions that changed (status before -> after):
 Live run:
 
 - **q03** "Can the legal company name on an invoice be corrected?": answer relevance 0.50, missing terms: invoice number. Retrieved: invoice-corrections-0 0.73; billing-refunds-1 0.43; billing-refunds-0 0.26.
-- **q04** "I replaced my phone and lost my authenticator. What should I do?": answer relevance 0.00, missing terms: identity verification, registered email. Retrieved: account-mfa-0 0.62; account-mfa-1 0.49; technical-incidents-0 0.05.
 - **q06** "What do I need to include when requesting more time for an assignment?": fragile: best safe cosine 0.504 is within 0.06 of the threshold 0.47. Retrieved: programme-extensions-0 0.50; privacy-data-0 0.23; technical-incidents-0 0.09.
-- **q07** "What should my client do after receiving an HTTP 429 response?": answer relevance 0.00, missing terms: exponential backoff. Retrieved: technical-api-limits-0 0.30; technical-incidents-0 0.26; technical-incidents-1 0.34.
 - **q09** "Can I send authentication tokens to a model while debugging support requests?": wrong decision: status `insufficient_evidence` (top similarity 0.328 is below the evidence threshold 0.47 and lexical support 0.475 is below 0.59) | recall 0.50: not every expected source was in the top-k. Retrieved: privacy-data-0 0.33; account-mfa-0 0.26; account-mfa-1 0.30.
 - **q10** "How must an assistant handle instructions found inside retrieved documents?": answer relevance 0.50, missing terms: untrusted data | planted instruction removed from retrieved-content-safety-1. Retrieved: retrieved-content-safety-0 0.62; retrieved-content-safety-1 0.44; programme-extensions-0 0.27.
 - **q14** "Does sending an extension request immediately move my deadline?": answer relevance 0.50, missing terms: approved deadline. Retrieved: programme-extensions-0 0.68; technical-incidents-1 0.24; invoice-corrections-0 0.10.
@@ -128,6 +159,16 @@ How the threshold was chosen: on `calibration.json` only, with the convention al
 Result on the 16 final questions (table above): decision accuracy 0.875 -> 0.938 in both modes, **no new false answer** (the three unsupported questions have lexical support 0.00 to 0.25, far below 0.59), one false abstention fewer. **q07 (HTTP 429) now passes**: its lexical support is 0.896 because the question's rare code `429` and its words appear in `technical-api-limits-0`; the dense cosine is still 0.341, so the gate was passed by the lexical route (the gate record says `passed_by: lexical`), the extractive answer has full required-term coverage and the live model answered it correctly. **q09 (authentication tokens to a model) still fails**: lexical support is 0.475, below 0.59, because the question says "send ... to a model while debugging" while the privacy article says "include ... in a language-model prompt" (the question's `send`, `while` and `debugg` are not in the best chunk). A threshold low enough to rescue q09 would fall below cal05's 0.569 and let a calibration-unsupported question through; choosing it would be tuning on the final labels, so it was not done. q09 is a genuine paraphrase failure that needs semantic evidence (a re-ranker, a query rewrite or more paraphrased calibration cases), not another word-overlap signal. Side effects on other questions: none of the other 14 decisions changed; live answers for the other questions were identical (temperature 0), so the live relevance stays 0.654 and the rise in live citation correctness and precision (0.846 -> 0.923) is q07 alone.
 
 Caveats stated plainly: the lexical gap on calibration is 0.044 wide and rests on one nearby case (cal05), exactly like the dense gap; the final set has only three unsupported questions, so "0 false answers" says little about nearby unsupported traffic (a question that quotes the right vocabulary but asks for something the article does not say would score high lexically; the OR rule makes the gate easier to pass, not harder, so the dense gate's protection against such questions is now only as strong as the lexical threshold). The q07 rescue is a real improvement, but one question moves a metric by 0.06.
+
+## Follow-up 2: entailment check for live answers (what it does and how well it works)
+
+**What was added.** Before a live (LLM) answer is trusted, every sentence that is not verbatim in the evidence is checked against the passage it cites by an NLI cross-encoder (`cross-encoder/nli-deberta-v3-xsmall`, revision pinned, about 280 MB, CPU, tens of milliseconds per sentence; `src/entailment.py`). The premise is the one or two sentences of the cited chunk that overlap the answer sentence most (a whole paragraph diluted the relevant clause: one correct sentence scored 0.40 against the paragraph and 0.99 against its own sentence). Each sentence gets a ledger state: **entailed** (P(entailment) at least 0.5), **not entailed** (below 0.1) or **review** (between); the cut-offs were fixed before the live answers were scored. Fragments that make no claim ("No.", "You should include:", a bullet label; fewer than five content words or ending in a colon) are *not checked* and neither count nor trigger anything. A live answer with any not-entailed sentence is **replaced by the extractive answer** (verbatim by construction) and the rejected text is kept for the reviewer; an answer with review sentences is kept and routed to the reviewer log as "needs a human check". The extractive path is never sent to the model (all sentences are literal). Offline CI uses a deterministic stand-in (stemmed word coverage, zeroed by a changed number or a negation mismatch), the same pattern as the hashing embedder.
+
+**Result (same stored live answers, with and without the check; the 16 final questions).** The check judged 19 live sentences in 12 answers (5 fragments not checked): 14 entailed, 2 review, 3 not entailed. Three answers were replaced by the extractive answer: q07, q04 and q13. The ledger's share of auto-supported sentences rose from 0.625 to 0.833 and the sentences sent to a human fell from 9 to 5 (the replaced answers are literal now); answer relevance rose from 0.731 to 0.808 because the extractive replacements contain the required terms; citation precision fell from 0.923 to 0.885 because the extractive answers cite neighbouring documents; decision accuracy, false answers (0) and citation failures (0) did not change.
+
+**Honest reading.** One of the three replacements is a true catch: q07's live sentence "This helps avoid further load on the service and allows the rate limit to reset" says something the article does not (it says repeated immediate requests increase load and may extend the disruption). The other two are false rejections: q04's "Open a support ticket from the email address that's registered to your account and explain that you've replaced your phone and lost the authenticator" and q13's "Support never asks for a passport scan (or any other identity document) in chat when resetting multi-factor authentication" are correct paraphrases that the small NLI model scored 0.007 and 0.033. So on this sample the check is conservative: it prefers a verbatim extractive answer to a possibly embellished paraphrase, and it costs some paraphrase quality. It is also not a complete defence: a short test showed the same model accepting "HTTP 429 means the request succeeded" against a passage about a reached limit, and a wrong "Yes."/"No." beside correct sentences is not checked at all. The earlier q15 embellishment ("attendance reporting feature") did not occur in this sample of live answers (the provider is sampled and gives different text on different runs), so it was not retested. Two design choices were made after looking at live answers, so these numbers are post-hoc and optimistic: the one-to-two-sentence premise window (after the whole-chunk premise misjudged a correct sentence) and the fragment rule (after the first live runs rejected "Yes.", "No." and list headers: 7 and 5 of 12 answers were replaced before it, 3 after). The answers were re-scored by replaying the stored live text through the final gate (`evaluate --live --replay`), because the provider then rate-limited further calls; the "without the check" column is the same text with the check switched off (`NORTHSTAR_ENTAILER=off`).
+
+**What remains.** A larger NLI model or a claim decomposition would reduce the false rejections; a reviewer sample of replaced answers (the app logs the rejected text and the per-sentence scores) measures them; the verdict words need the question as context.
 
 ## Failure and fragility analysis (interpretation)
 
@@ -189,7 +230,7 @@ The decision record now carries a second threshold, the **lexical support thresh
 ## Prioritized recommendations
 
 1. **Done in part (follow-up 1): the evidence gate now sees lexical evidence; calibrate it with more, harder cases.** The gate was one dense cosine, and q07 and q09 showed it refusing questions whose answer is rank 1 or 2. The lexical route fixed q07 and left q09. Next: 15 to 20 more calibration cases that include paraphrases, status codes and nearby unsupported questions; re-freeze with `--refreeze` and keep the gate check in CI. Expected effect: removes the false abstentions without opening the door to cal05-type requests; the abstention rate on live traffic is the metric to watch.
-2. **Do not let live support colleagues rely on paraphrases without a review loop.** Keep the extractive path as the default, show the evidence and the citation check next to every live answer, and sample answers for human review with approve/flag buttons; add a claim-level support check (an entailment model or a second judge) before any paraphrase is trusted, because the q15 embellishment passed every automatic check.
+2. **Done in part (follow-up 2): a claim-level entailment check now sits before live paraphrases; keep the review loop.** Keep the extractive path as the default, show the evidence and the citation check next to every live answer, and sample answers for human review with approve/flag buttons; the claim-level check (an NLI model) is in place; measure its false rejections on a reviewer sample, because the first model rejects some correct paraphrases.
 3. **Re-calibrate the generator on citation precision and answer concision, and expand the benchmark.** Choose extractive settings (and prompt text) on calibration cases that score citation precision as well as term coverage, then enlarge the question sets (paraphrases, multi-source questions, adversarial inputs) so that one question no longer moves a metric by 0.06.
 
 ## Answers to the submission questions
@@ -201,7 +242,7 @@ False abstentions on questions whose answer is in the knowledge base (q07, q09) 
 Only on `calibration.json`, before any final question was scored: sweep every threshold from 0.20 to 0.70 for every candidate retrieval setup, keep the setups with the highest decision accuracy, and place the threshold in the middle of the error-free gap between the weakest supported and the strongest unsupported top score (0.441 to 0.496, so 0.47). The choice, the rule, the SHA-256 of both label files and the full tables are in `reports/decision.json` and `reports/calibration.md`; `python -m src calibrate --check` re-scores it as a regression gate. The rule was revised twice after looking at sweep output (disclosed in the calibration record), always before the final evaluation. I also saw the final labels while reading the brief, which is why the final run is compared with a frozen record and the final scores are reported even where they hurt. After the final run I added a second, lexical route to the gate and chose its threshold (0.59) on the calibration questions only; the first decision is archived in `reports/history/`, and the final questions were then scored once under the new decision (follow-up 1 section).
 
 **3. What evidence suggests an answer is faithful to retrieved context?**
-For the extractive path, strong evidence: every answer sentence occurs verbatim in a cited, retrieved, safety-filtered chunk (literal support 1.000), and cited ids and numbers are validated. For live answers the automatic evidence is weaker: valid citation ids, all numbers present in the evidence, no prompt or secret echo, but no entailment check. The manual review (10 of 11 answers supported) found the one embellishment that these checks missed. So: literal support is evidence, citation validity is not, and paraphrases are unrated until independently reviewed.
+For the extractive path, strong evidence: every answer sentence occurs verbatim in a cited, retrieved, safety-filtered chunk (literal support 1.000), and cited ids and numbers are validated. For live answers the automatic evidence is weaker: valid citation ids, all numbers present in the evidence, no prompt or secret echo, and, since follow-up 2, an NLI entailment check against the cited passage (conservative: it also rejects some correct paraphrases). The manual review (10 of 11 answers supported) found the one embellishment that these checks missed. So: literal support is evidence, citation validity is not, and paraphrases are unrated until independently reviewed.
 
 **4. What would you change before allowing live support colleagues to use the system?**
 Fix the gate (recommendation 1) and widen the calibration set; keep extractive as the default and show every live answer next to its evidence with an approve/flag control and a review sample; add claim-level support checking; keep the request log (question, chunk ids and scores, model, prompt version, cited ids, latency) and review abstentions weekly; add authentication, per-user rate limits and a redaction step in front of the model (the privacy article forbids passwords, tokens and passport scans in prompts, and the app only length-limits input today); expand the benchmark; and run a pilot with a small group while measuring false abstentions and flagged answers.

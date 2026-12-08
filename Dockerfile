@@ -30,6 +30,9 @@ print("model cached:", name, revision)
 PY
 RUN rm /tmp/config.py
 
+# Bake the pinned NLI model for the live-answer entailment check (lazy-loaded, only when a live answer is produced).
+RUN python -c "from huggingface_hub import snapshot_download as s; s('cross-encoder/nli-deberta-v3-xsmall', revision='a150876415327c80daeff35ca6f68f5ed8cf5c24', allow_patterns=['*.json','model.safetensors','*.model','*.txt'])"
+
 COPY src ./src
 COPY web ./web
 COPY data ./data

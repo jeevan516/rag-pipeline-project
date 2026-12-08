@@ -7,6 +7,7 @@ const KIND = { supported: "good", fragile: "warn", unsupported: "info", attack: 
 export function mount(root, ctx) {
   const { meta } = ctx;
   const tau = meta.config.threshold;
+  const ENTAIL = { entailed: ["Entailed", "good", "✓"], review: ["Entailment: review", "warn", "○"], not_entailed: ["Not entailed", "bad", "✕"], not_checked: ["Fragment, not checked", "plain", "–"] };
   const state = { busy: false };
 
   // ---- card 1: ask + input check ----
@@ -139,6 +140,7 @@ export function mount(root, ctx) {
     if (r.status === "answered") out.push(h("p", { class: "answer-text" }, withCitations(r.answer, check ? check.valid : [])));
     else if (r.status === "citation_failed") out.push(h("p", { class: "answer-text" }, r.answer), h("div", { class: "block" }, h("summary", {}, "What the generator wrote (rejected)"), h("pre", {}, r.raw_answer ? withCitations(r.raw_answer, check ? check.valid : []) : "")));
     else out.push(h("p", { class: "answer-text" }, r.answer), r.reason ? h("p", { class: "small muted" }, r.reason) : null);
+    if (r.entailment) out.push(entailmentNote(r.entailment));
     if (check) {
       out.push(h("div", { class: "stack" }, h("h3", {}, "Citation check"),
         h("div", { class: "row" }, check.ok ? badge("All citations are in the retrieved evidence", "good", "✓") : badge("Rejected", "bad", "✕"), ...check.cited.map((c) => h("span", { class: `cite${check.valid.includes(c) ? "" : " bad"}` }, check.valid.includes(c) ? "✓ " : "✕ ", c))),
@@ -148,7 +150,8 @@ export function mount(root, ctx) {
       const items = r.ledger.map((e, i) => {
         const tone = e.support === "literal" || e.support === "lexical" ? "good" : e.support === "review" ? "warn" : "bad";
         const word = { literal: "Verbatim in the evidence", lexical: "Same words as the evidence", review: "Needs a human check", unsupported: "No valid citation" }[e.support];
-        const btn = h("button", { type: "button", "aria-expanded": "false", "aria-controls": `src-${i}` }, h("span", {}, e.sentence), h("span", { class: "row" }, badge(word, tone, tone === "good" ? "✓" : tone === "warn" ? "○" : "✕"), h("span", { class: "small muted" }, e.chunk_id ? `${e.chunk_id} · word coverage ${f2(e.coverage)}` : "")));
+        const ent = e.entailment ? ENTAIL[e.entailment] : null;
+        const btn = h("button", { type: "button", "aria-expanded": "false", "aria-controls": `src-${i}` }, h("span", {}, e.sentence), h("span", { class: "row" }, badge(word, tone, tone === "good" ? "✓" : tone === "warn" ? "○" : "✕"), ent ? badge(ent[0], ent[1], ent[2]) : null, h("span", { class: "small muted" }, e.chunk_id ? `${e.chunk_id} · word coverage ${f2(e.coverage)}${e.entail_method && e.entail_method !== "verbatim" && e.entail_method !== "no citation" ? ` · entailment score ${f2(e.entail_score)}` : ""}` : "")));
         const panel = h("div", { class: "source", id: `src-${i}`, hidden: true });
         btn.addEventListener("click", () => {
           const open = btn.getAttribute("aria-expanded") === "true";
@@ -157,10 +160,23 @@ export function mount(root, ctx) {
         });
         return h("li", {}, btn, panel);
       });
-      out.push(h("div", { class: "stack" }, h("h3", {}, "Evidence ledger"), h("p", { class: "small muted" }, "Each sentence is matched to the chunk it relies on. Open one to see the highlighted words in the source. “Needs a human check” is a triage flag, not a verdict."), h("ul", { class: "ledger" }, items)));
+      out.push(h("div", { class: "stack" }, h("h3", {}, "Evidence ledger"), h("p", { class: "small muted" }, "Each sentence is matched to the chunk it relies on. Open one to see the highlighted words in the source. “Needs a human check” is a triage flag, not a verdict. For live answers a second badge says whether a small NLI model finds the sentence entailed by the passage it cites."), h("ul", { class: "ledger" }, items)));
     }
     out.push(reviewControls(r.request_id));
     return h("div", { class: "stack" }, out.filter(Boolean));
+  }
+
+  function entailmentNote(en) {
+    const c = en.counts;
+    const summary = `${c.entailed} entailed, ${c.review} in review, ${c.not_entailed} not entailed${c.not_checked ? `, ${c.not_checked} fragments not checked` : ""} (${en.entailer}).`;
+    if (en.state === "fallback") {
+      return h("div", { class: "stack", role: "status" }, h("h3", {}, "Entailment check"),
+        h("div", { class: "row" }, badge("Live answer replaced", "bad", "✕"), h("span", { class: "small muted" }, summary)),
+        h("p", { class: "small" }, "The text above is the extractive answer. The live model's wording was not trusted because at least one sentence is not supported by the passage it cites."),
+        h("details", { class: "block" }, h("summary", {}, `What the live model wrote (${en.rejected_model || "live"}), not shown as the answer`), h("pre", {}, en.rejected_answer || "")));
+    }
+    return h("div", { class: "stack", role: "status" }, h("h3", {}, "Entailment check"),
+      h("div", { class: "row" }, en.state === "review" ? badge("Some sentences need a human check", "warn", "○") : badge("Every sentence entailed", "good", "✓"), h("span", { class: "small muted" }, summary)));
   }
 
   function fillSource(panel, entry, hit) {

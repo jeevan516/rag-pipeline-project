@@ -1,5 +1,5 @@
 // Headless Chrome over CDP (no dependencies): screenshots each view at 1920/1440/1366/390, reports console errors,
-// CSP violations and horizontal overflow. usage: node scripts/shoot.mjs <baseUrl> <outDir> [theme] [views,comma]
+// CSP violations and horizontal overflow. LIVE=1 ticks the live-model box; ASK=... sets the question. usage: node scripts/shoot.mjs <baseUrl> <outDir> [theme] [views,comma]
 import { spawn } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
 
@@ -46,6 +46,7 @@ for (const [w, hgt, tag] of SIZES) {
     await waitFor(`!!document.querySelector('main .card, main .grid, main .tiles, main .err')`);
     if (view === "playground") {
       await ev(setVal("#q", ASK));
+      if (process.env.LIVE) await ev(`(()=>{const c=document.querySelector('#live');if(c&&!c.disabled&&!c.checked)c.click();return true})()`);
       await ev(`document.querySelector("form button[type=submit]").click()`);
       await waitFor(`!!document.querySelector('.answer-text') && !document.querySelector('[aria-busy=true]')`);
       await sleep(1200);

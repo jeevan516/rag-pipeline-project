@@ -11,6 +11,9 @@ removed) the ledger finds the best-supported cited chunk:
                Coverage cannot tell a harmless paraphrase from an embellishment (on the live run it flagged the one real
                embellishment together with several correct paraphrases), so this is a triage list, not a verdict.
 * unsupported  no valid citation, so there is nothing to check it against.
+
+A second, independent column, ``entailment`` (entailed / review / not entailed), is added for live answers by
+entailment.py: an NLI check of the sentence against the passage it cites. See that module for the states.
 """
 
 from __future__ import annotations
@@ -32,6 +35,11 @@ class LedgerEntry:
     coverage: float  # share of the sentence's content words found in the cited chunk (1.0 for literal)
     missing: list[str] = field(default_factory=list)  # content words the chunk does not contain
     spans: list[list[int]] = field(default_factory=list)  # [start, end] character spans inside the chunk text
+    # Claim-level check (entailment.py), filled for live answers: entailed | review | not_entailed (None = not run)
+    entailment: str | None = None
+    entail_score: float | None = None  # P(entailment) from the NLI model, or the overlap score of the offline stand-in
+    entail_method: str | None = None  # verbatim | the entailer's name | no citation
+    entail_premise: str | None = None  # the passage sentences the sentence was checked against
 
     def to_dict(self) -> dict:
         return asdict(self)

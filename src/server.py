@@ -25,6 +25,7 @@ from . import config
 from .attacks import ATTACKS, run_attack
 from .attacks import public as public_attack
 from .embeddings import HashEmbedder, default_embedder
+from .entailment import default_entailer
 from .explorer import perfect_range, question_scores
 from .generation import PROMPT_VERSION, live_generator_from_env
 from .ingestion import build_chunks, load_documents, summarise
@@ -114,7 +115,14 @@ def build_state(
     chunks = build_chunks(documents, chunk_cfg) if chunk_cfg else build_chunks(documents)
     index = Index(embedder or default_embedder())
     index.build(documents, chunks, chunk_cfg or PipelineConfig().chunk)
-    pipeline = load_pipeline(index, decision, live_generator_from_env(), state_dir / "requests.jsonl")
+    live_generator = live_generator_from_env()
+    pipeline = load_pipeline(
+        index,
+        decision,
+        live_generator,
+        state_dir / "requests.jsonl",
+        entailer=default_entailer() if live_generator else None,
+    )
     return State(
         pipeline, state_dir, web_dir or Path(os.environ.get("WEB_DIR", str(config.ROOT / "web"))), documents, chunks
     )
@@ -191,6 +199,7 @@ def create_app(state: State | None = None) -> FastAPI:
             "documents": [{"id": d.document_id, "title": d.title} for d in s.documents],
             "live_available": s.pipeline.live is not None,
             "live_model": s.pipeline.live.model if s.pipeline.live else None,
+            "entailer": s.pipeline.entailer.name if s.pipeline.entailer else None,
             "prompt_version": PROMPT_VERSION,
             "samples": SAMPLES,
             "limits": {"max_question_chars": MAX_QUESTION},

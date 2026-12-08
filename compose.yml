@@ -28,7 +28,7 @@ services:
       timeout: 30s
       start_period: 300s
       retries: 5
-    mem_limit: 1536m  # MiniLM + torch on CPU: about 800 MB resident
+    mem_limit: 2048m  # MiniLM + torch on CPU: about 800 MB resident; the NLI model adds about 300 MB on the first live answer
     cpus: 2
 
 volumes:
