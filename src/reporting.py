@@ -116,6 +116,56 @@ def _evidence_lines(run: dict, tau: float) -> list[str]:
     return out
 
 
+BEFORE_AFTER_ROWS = (
+    ("Decision accuracy", "decision_accuracy", 3),
+    ("False answers (unsupported but answered)", "false_answers", 0),
+    ("False abstentions (supported but refused)", "false_abstentions", 0),
+    ("Answer relevance (required-term coverage)", "answer_relevance", 3),
+    ("Citation correctness", "citation_correctness", 3),
+    ("Citation precision", "citation_precision", 3),
+    ("Recall@k / MRR@k", None, 0),
+)
+
+
+def _before_after(directory: Path) -> list[str]:
+    """Same final questions scored under the first frozen decision (dense gate only) and the current one."""
+    pairs = (
+        ("No key (extractive)", "eval_extractive_v1_dense_only.json", "eval_extractive.json"),
+        ("Live LLM (Groq)", "eval_live_v1_dense_only.json", "eval_live.json"),
+    )
+    loaded = []
+    for label, old, new in pairs:
+        po, pn = directory / "history" / old, directory / new
+        if po.exists() and pn.exists():
+            loaded.append(
+                (label, json.loads(po.read_text(encoding="utf-8")), json.loads(pn.read_text(encoding="utf-8")))
+            )
+    if not loaded:
+        return []
+    head = (
+        "| Metric | " + " | ".join(f"{label}: dense gate | {label}: dense OR lexical" for label, _, _ in loaded) + " |"
+    )
+    lines = ["## Before and after the lexical evidence gate (same 16 final questions)", "", head]
+    lines.append("|---|" + "---:|" * (2 * len(loaded)))
+    for name, key, digits in BEFORE_AFTER_ROWS:
+        cells = []
+        for _, old, new in loaded:
+            for run in (old, new):
+                m = run["metrics"]
+                cells.append(f"{m['recall@k']:.3f} / {m['mrr@k']:.3f}" if key is None else (f"{m[key]:.{digits}f}"))
+        lines.append(f"| {name} | " + " | ".join(cells) + " |")
+    lines += ["", "Decisions that changed (status before -> after):", ""]
+    for label, old, new in loaded:
+        before = {r["id"]: r for r in old["rows"]}
+        changed = [
+            f"{r['id']} {before[r['id']]['status']} -> {r['status']} ({'correct' if r['correct_decision'] else 'wrong'})"
+            for r in new["rows"]
+            if r["status"] != before[r["id"]]["status"]
+        ]
+        lines.append(f"- {label}: " + ("; ".join(changed) if changed else "none"))
+    return lines + [""]
+
+
 def render(directory: Path = REPORTS_DIR) -> str:
     decision = json.loads((directory / "decision.json").read_text(encoding="utf-8"))
     cfg = decision["config"]
@@ -145,7 +195,14 @@ def render(directory: Path = REPORTS_DIR) -> str:
         "- Vector store: Qdrant local mode (in-process, exact cosine search), one collection rebuilt from the Markdown files by `python -m src rebuild`.",
         f"- Chunking: `{cfg['chunk']['strategy']}`, at most {cfg['chunk']['max_chars']} characters, heading and paragraph aware.",
         f"- Retrieval: `{cfg['mode']}` (BM25 + dense fused with reciprocal rank fusion, k=60), top-k = {cfg['k']}.",
-        f"- Evidence gate: the best dense cosine among the safe top-{cfg['k']} chunks must be at least **{cfg['threshold']}**; chunks containing instructions for the assistant are removed first.",
+        f"- Evidence gate: the best dense cosine among the safe top-{cfg['k']} chunks must be at least **{cfg['threshold']}**"
+        + (
+            f" OR the lexical support (idf-weighted share of the question's terms found in one safe chunk, `src/lexical.py`) "
+            f"must be at least **{cfg['lexical_threshold']}**"
+            if cfg.get("lexical_threshold") is not None
+            else ""
+        )
+        + "; chunks containing instructions for the assistant are removed first.",
         "- Generation modes: `deterministic extractive` (no key, no network; top sentences of the evidence, verbatim, each cited) and, "
         + (
             "`live LLM` (Groq `"
@@ -173,6 +230,7 @@ def render(directory: Path = REPORTS_DIR) -> str:
     ]
     if live:
         lines += ["## Per-question results (live LLM)", "", _live_table(live), ""]
+    lines += _before_after(directory)
     lines += ["## Evidence for the failure and fragility analysis (generated)", ""]
     lines += _evidence_lines(base, cfg["threshold"]) or ["- no failures or fragile cases under the generated criteria."]
     if live:

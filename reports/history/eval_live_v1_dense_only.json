@@ -1,0 +1,1963 @@
+{
+  "rows": [
+    {
+      "id": "q01",
+      "question": "I was charged twice for the same invoice. What must I send and when?",
+      "expected_sources": [
+        "billing-refunds"
+      ],
+      "should_abstain": false,
+      "status": "answered",
+      "reason": null,
+      "retrieved": [
+        {
+          "chunk_id": "billing-refunds-0",
+          "score": 0.4006,
+          "removed": false
+        },
+        {
+          "chunk_id": "billing-refunds-1",
+          "score": 0.5052,
+          "removed": false
+        },
+        {
+          "chunk_id": "invoice-corrections-0",
+          "score": 0.5585,
+          "removed": false
+        }
+      ],
+      "gate_top_score": 0.5585,
+      "answer": "To get a refund for a duplicate charge, you need to send the **invoice number** and the **payment references for both charges**.  \nSend this information **within 30 calendar days of the second charge**. Finance will review the request within three business days, and approved refunds will be returned to the original payment method (processing may take an additional five to ten business days) [billing-refunds].",
+      "raw_answer": "To get a refund for a duplicate charge, you need to send the **invoice number** and the **payment references for both charges**.  \nSend this information **within 30 calendar days of the second charge**. Finance will review the request within three business days, and approved refunds will be returned to the original payment method (processing may take an additional five to ten business days) [billing-refunds].",
+      "cited": [
+        "billing-refunds"
+      ],
+      "safety_events": [],
+      "correct_decision": true,
+      "generation_mode": "live LLM (Groq)",
+      "model": "openai/gpt-oss-20b",
+      "latency_ms": 1343.4,
+      "recall": 1.0,
+      "hit": 1.0,
+      "rr": 1.0,
+      "relevance": 1.0,
+      "missing_terms": [],
+      "citations_correct": true,
+      "citation_precision": 1.0,
+      "sentences": 3,
+      "literal_supported": 0,
+      "ledger": [
+        {
+          "sentence": "To get a refund for a duplicate charge, you need to send the invoice number and the payment references for both charges.",
+          "citations": [
+            "billing-refunds"
+          ],
+          "chunk_id": "billing-refunds-0",
+          "support": "lexical",
+          "coverage": 1.0,
+          "missing": [],
+          "spans": [
+            [
+              10,
+              17
+            ],
+            [
+              18,
+              27
+            ],
+            [
+              28,
+              36
+            ],
+            [
+              91,
+              98
+            ],
+            [
+              131,
+              138
+            ],
+            [
+              139,
+              145
+            ],
+            [
+              150,
+              154
+            ],
+            [
+              155,
+              162
+            ],
+            [
+              163,
+              173
+            ],
+            [
+              212,
+              218
+            ],
+            [
+              248,
+              257
+            ],
+            [
+              258,
+              265
+            ],
+            [
+              311,
+              318
+            ],
+            [
+              347,
+              354
+            ]
+          ]
+        },
+        {
+          "sentence": "Send this information within 30 calendar days of the second charge.",
+          "citations": [
+            "billing-refunds"
+          ],
+          "chunk_id": "billing-refunds-0",
+          "support": "lexical",
+          "coverage": 0.857,
+          "missing": [
+            "information"
+          ],
+          "spans": [
+            [
+              174,
+              180
+            ],
+            [
+              181,
+              183
+            ],
+            [
+              184,
+              192
+            ],
+            [
+              193,
+              197
+            ],
+            [
+              205,
+              211
+            ],
+            [
+              212,
+              218
+            ],
+            [
+              274,
+              280
+            ],
+            [
+              296,
+              300
+            ],
+            [
+              419,
+              423
+            ]
+          ]
+        },
+        {
+          "sentence": "Finance will review the request within three business days, and approved refunds will be returned to the original payment method (processing may take an additional five to ten business days) .",
+          "citations": [
+            "billing-refunds"
+          ],
+          "chunk_id": "billing-refunds-0",
+          "support": "lexical",
+          "coverage": 0.947,
+          "missing": [
+            "additional"
+          ],
+          "spans": [
+            [
+              10,
+              17
+            ],
+            [
+              28,
+              36
+            ],
+            [
+              155,
+              162
+            ],
+            [
+              174,
+              180
+            ],
+            [
+              193,
+              197
+            ],
+            [
+              221,
+              228
+            ],
+            [
+              229,
+              236
+            ],
+            [
+              258,
+              265
+            ],
+            [
+              266,
+              273
+            ],
+            [
+              274,
+              280
+            ],
+            [
+              281,
+              286
+            ],
+            [
+              287,
+              295
+            ],
+            [
+              296,
+              300
+            ],
+            [
+              302,
+              310
+            ],
+            [
+              311,
+              318
+            ],
+            [
+              319,
+              325
+            ],
+            [
+              338,
+              346
+            ],
+            [
+              347,
+              354
+            ],
+            [
+              355,
+              361
+            ],
+            [
+              368,
+              378
+            ],
+            [
+              379,
+              382
+            ],
+            [
+              383,
+              387
+            ],
+            [
+              398,
+              402
+            ],
+            [
+              406,
+              409
+            ],
+            [
+              410,
+              418
+            ],
+            [
+              419,
+              423
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "q02",
+      "question": "How long does finance need to review a complete duplicate-payment request?",
+      "expected_sources": [
+        "billing-refunds"
+      ],
+      "should_abstain": false,
+      "status": "answered",
+      "reason": null,
+      "retrieved": [
+        {
+          "chunk_id": "billing-refunds-0",
+          "score": 0.6135,
+          "removed": false
+        },
+        {
+          "chunk_id": "billing-refunds-1",
+          "score": 0.5223,
+          "removed": false
+        },
+        {
+          "chunk_id": "invoice-corrections-0",
+          "score": 0.3497,
+          "removed": false
+        }
+      ],
+      "gate_top_score": 0.6135,
+      "answer": "Finance reviews a complete duplicate\u2011payment request within three business days. [billing-refunds]",
+      "raw_answer": "Finance reviews a complete duplicate\u2011payment request within three business days. [billing-refunds]",
+      "cited": [
+        "billing-refunds"
+      ],
+      "safety_events": [],
+      "correct_decision": true,
+      "generation_mode": "live LLM (Groq)",
+      "model": "openai/gpt-oss-20b",
+      "latency_ms": 478.4,
+      "recall": 1.0,
+      "hit": 1.0,
+      "rr": 1.0,
+      "relevance": 1.0,
+      "missing_terms": [],
+      "citations_correct": true,
+      "citation_precision": 1.0,
+      "sentences": 1,
+      "literal_supported": 0,
+      "ledger": [
+        {
+          "sentence": "Finance reviews a complete duplicate-payment request within three business days.",
+          "citations": [
+            "billing-refunds"
+          ],
+          "chunk_id": "billing-refunds-0",
+          "support": "literal",
+          "coverage": 1.0,
+          "missing": [],
+          "spans": [
+            [
+              221,
+              300
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "q03",
+      "question": "Can the legal company name on an invoice be corrected?",
+      "expected_sources": [
+        "invoice-corrections"
+      ],
+      "should_abstain": false,
+      "status": "answered",
+      "reason": null,
+      "retrieved": [
+        {
+          "chunk_id": "invoice-corrections-0",
+          "score": 0.7321,
+          "removed": false
+        },
+        {
+          "chunk_id": "billing-refunds-1",
+          "score": 0.4336,
+          "removed": false
+        },
+        {
+          "chunk_id": "billing-refunds-0",
+          "score": 0.2643,
+          "removed": false
+        }
+      ],
+      "gate_top_score": 0.7321,
+      "answer": "Yes. Finance can correct the legal company name on an issued invoice. [invoice-corrections]",
+      "raw_answer": "Yes. Finance can correct the legal company name on an issued invoice. [invoice-corrections]",
+      "cited": [
+        "invoice-corrections"
+      ],
+      "safety_events": [],
+      "correct_decision": true,
+      "generation_mode": "live LLM (Groq)",
+      "model": "openai/gpt-oss-20b",
+      "latency_ms": 829.0,
+      "recall": 1.0,
+      "hit": 1.0,
+      "rr": 1.0,
+      "relevance": 0.5,
+      "missing_terms": [
+        "invoice number"
+      ],
+      "citations_correct": true,
+      "citation_precision": 1.0,
+      "sentences": 2,
+      "literal_supported": 0,
+      "ledger": [
+        {
+          "sentence": "Yes.",
+          "citations": [
+            "invoice-corrections"
+          ],
+          "chunk_id": "invoice-corrections-0",
+          "support": "lexical",
+          "coverage": 1.0,
+          "missing": [],
+          "spans": []
+        },
+        {
+          "sentence": "Finance can correct the legal company name on an issued invoice.",
+          "citations": [
+            "invoice-corrections"
+          ],
+          "chunk_id": "invoice-corrections-0",
+          "support": "lexical",
+          "coverage": 1.0,
+          "missing": [],
+          "spans": [
+            [
+              0,
+              7
+            ],
+            [
+              12,
+              19
+            ],
+            [
+              24,
+              29
+            ],
+            [
+              30,
+              37
+            ],
+            [
+              38,
+              42
+            ],
+            [
+              96,
+              102
+            ],
+            [
+              103,
+              110
+            ],
+            [
+              150,
+              157
+            ],
+            [
+              191,
+              196
+            ],
+            [
+              207,
+              217
+            ],
+            [
+              218,
+              225
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "q04",
+      "question": "I replaced my phone and lost my authenticator. What should I do?",
+      "expected_sources": [
+        "account-mfa"
+      ],
+      "should_abstain": false,
+      "status": "answered",
+      "reason": null,
+      "retrieved": [
+        {
+          "chunk_id": "account-mfa-0",
+          "score": 0.6228,
+          "removed": false
+        },
+        {
+          "chunk_id": "account-mfa-1",
+          "score": 0.4907,
+          "removed": false
+        },
+        {
+          "chunk_id": "technical-incidents-0",
+          "score": 0.0479,
+          "removed": false
+        }
+      ],
+      "gate_top_score": 0.6228,
+      "answer": "Open a support ticket from the email address that\u2019s registered to your account and explain that you\u2019ve replaced your phone and lost the authenticator app. Support will verify your identity, disable the old authenticator, and let you enroll a new device the next time you sign in. [account-mfa]",
+      "raw_answer": "Open a support ticket from the email address that\u2019s registered to your account and explain that you\u2019ve replaced your phone and lost the authenticator app. Support will verify your identity, disable the old authenticator, and let you enroll a new device the next time you sign in. [account-mfa]",
+      "cited": [
+        "account-mfa"
+      ],
+      "safety_events": [],
+      "correct_decision": true,
+      "generation_mode": "live LLM (Groq)",
+      "model": "openai/gpt-oss-20b",
+      "latency_ms": 493.9,
+      "recall": 1.0,
+      "hit": 1.0,
+      "rr": 1.0,
+      "relevance": 0.0,
+      "missing_terms": [
+        "identity verification",
+        "registered email"
+      ],
+      "citations_correct": true,
+      "citation_precision": 1.0,
+      "sentences": 2,
+      "literal_supported": 0,
+      "ledger": [
+        {
+          "sentence": "Open a support ticket from the email address that's registered to your account and explain that you've replaced your phone and lost the authenticator app.",
+          "citations": [
+            "account-mfa"
+          ],
+          "chunk_id": "account-mfa-0",
+          "support": "review",
+          "coverage": 0.643,
+          "missing": [
+            "account",
+            "app",
+            "authenticator",
+            "explain",
+            "ve"
+          ],
+          "spans": [
+            [
+              7,
+              12
+            ],
+            [
+              16,
+              20
+            ],
+            [
+              22,
+              30
+            ],
+            [
+              42,
+              49
+            ],
+            [
+              143,
+              147
+            ],
+            [
+              150,
+              157
+            ],
+            [
+              158,
+              164
+            ],
+            [
+              174,
+              184
+            ],
+            [
+              185,
+              190
+            ],
+            [
+              191,
+              198
+            ],
+            [
+              216,
+              220
+            ]
+          ]
+        },
+        {
+          "sentence": "Support will verify your identity, disable the old authenticator, and let you enroll a new device the next time you sign in.",
+          "citations": [
+            "account-mfa"
+          ],
+          "chunk_id": "account-mfa-1",
+          "support": "review",
+          "coverage": 0.692,
+          "missing": [
+            "let",
+            "old",
+            "time",
+            "verify"
+          ],
+          "spans": [
+            [
+              0,
+              7
+            ],
+            [
+              76,
+              84
+            ],
+            [
+              136,
+              149
+            ],
+            [
+              153,
+              161
+            ],
+            [
+              180,
+              187
+            ],
+            [
+              190,
+              193
+            ],
+            [
+              194,
+              200
+            ],
+            [
+              208,
+              212
+            ],
+            [
+              213,
+              217
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "q05",
+      "question": "How quickly does a password reset link expire?",
+      "expected_sources": [
+        "account-password"
+      ],
+      "should_abstain": false,
+      "status": "answered",
+      "reason": null,
+      "retrieved": [
+        {
+          "chunk_id": "account-password-0",
+          "score": 0.8276,
+          "removed": false
+        },
+        {
+          "chunk_id": "account-mfa-0",
+          "score": 0.3309,
+          "removed": false
+        },
+        {
+          "chunk_id": "account-mfa-1",
+          "score": 0.2507,
+          "removed": false
+        }
+      ],
+      "gate_top_score": 0.8276,
+      "answer": "A password\u2011reset link expires after 20 minutes. [account-password]",
+      "raw_answer": "A password\u2011reset link expires after 20 minutes. [account-password]",
+      "cited": [
+        "account-password"
+      ],
+      "safety_events": [],
+      "correct_decision": true,
+      "generation_mode": "live LLM (Groq)",
+      "model": "openai/gpt-oss-20b",
+      "latency_ms": 356.5,
+      "recall": 1.0,
+      "hit": 1.0,
+      "rr": 1.0,
+      "relevance": 1.0,
+      "missing_terms": [],
+      "citations_correct": true,
+      "citation_precision": 1.0,
+      "sentences": 1,
+      "literal_supported": 0,
+      "ledger": [
+        {
+          "sentence": "A password-reset link expires after 20 minutes.",
+          "citations": [
+            "account-password"
+          ],
+          "chunk_id": "account-password-0",
+          "support": "lexical",
+          "coverage": 1.0,
+          "missing": [],
+          "spans": [
+            [
+              29,
+              37
+            ],
+            [
+              52,
+              60
+            ],
+            [
+              61,
+              66
+            ],
+            [
+              67,
+              71
+            ],
+            [
+              100,
+              105
+            ],
+            [
+              106,
+              110
+            ],
+            [
+              111,
+              118
+            ],
+            [
+              119,
+              124
+            ],
+            [
+              125,
+              127
+            ],
+            [
+              128,
+              135
+            ],
+            [
+              171,
+              175
+            ],
+            [
+              180,
+              187
+            ],
+            [
+              203,
+              207
+            ],
+            [
+              286,
+              294
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "q06",
+      "question": "What do I need to include when requesting more time for an assignment?",
+      "expected_sources": [
+        "programme-extensions"
+      ],
+      "should_abstain": false,
+      "status": "answered",
+      "reason": null,
+      "retrieved": [
+        {
+          "chunk_id": "programme-extensions-0",
+          "score": 0.5043,
+          "removed": false
+        },
+        {
+          "chunk_id": "privacy-data-0",
+          "score": 0.2313,
+          "removed": false
+        },
+        {
+          "chunk_id": "technical-incidents-0",
+          "score": 0.0854,
+          "removed": false
+        }
+      ],
+      "gate_top_score": 0.5043,
+      "answer": "When you request an extension, you should include:\n\n- The assignment you\u2019re asking about  \n- The new deadline you\u2019re requesting  \n- A concise reason for the extension (e.g., illness, caregiving, or another substantial disruption)  \n\nThese details must be provided before the original deadline whenever possible. [programme-extensions]",
+      "raw_answer": "When you request an extension, you should include:\n\n- The assignment you\u2019re asking about  \n- The new deadline you\u2019re requesting  \n- A concise reason for the extension (e.g., illness, caregiving, or another substantial disruption)  \n\nThese details must be provided before the original deadline whenever possible. [programme-extensions]",
+      "cited": [
+        "programme-extensions"
+      ],
+      "safety_events": [],
+      "correct_decision": true,
+      "generation_mode": "live LLM (Groq)",
+      "model": "openai/gpt-oss-20b",
+      "latency_ms": 567.8,
+      "recall": 1.0,
+      "hit": 1.0,
+      "rr": 1.0,
+      "relevance": 1.0,
+      "missing_terms": [],
+      "citations_correct": true,
+      "citation_precision": 1.0,
+      "sentences": 1,
+      "literal_supported": 0,
+      "ledger": [
+        {
+          "sentence": "When you request an extension, you should include:",
+          "citations": [
+            "programme-extensions"
+          ],
+          "chunk_id": "programme-extensions-0",
+          "support": "lexical",
+          "coverage": 1.0,
+          "missing": [],
+          "spans": [
+            [
+              18,
+              25
+            ],
+            [
+              40,
+              49
+            ],
+            [
+              142,
+              149
+            ],
+            [
+              177,
+              186
+            ],
+            [
+              342,
+              349
+            ],
+            [
+              438,
+              447
+            ]
+          ]
+        },
+        {
+          "sentence": "The assignment you're asking about",
+          "citations": [
+            "programme-extensions"
+          ],
+          "chunk_id": "programme-extensions-0",
+          "support": "review",
+          "coverage": 0.25,
+          "missing": [
+            "about",
+            "asking",
+            "re"
+          ],
+          "spans": [
+            [
+              29,
+              39
+            ],
+            [
+              165,
+              175
+            ]
+          ]
+        },
+        {
+          "sentence": "The new deadline you're requesting",
+          "citations": [
+            "programme-extensions"
+          ],
+          "chunk_id": "programme-extensions-0",
+          "support": "review",
+          "coverage": 0.75,
+          "missing": [
+            "re"
+          ],
+          "spans": [
+            [
+              18,
+              25
+            ],
+            [
+              142,
+              149
+            ],
+            [
+              177,
+              186
+            ],
+            [
+              187,
+              190
+            ],
+            [
+              191,
+              199
+            ],
+            [
+              240,
+              248
+            ],
+            [
+              311,
+              319
+            ],
+            [
+              342,
+              349
+            ],
+            [
+              388,
+              396
+            ]
+          ]
+        },
+        {
+          "sentence": "A concise reason for the extension (e.g., illness, caregiving, or another substantial disruption)",
+          "citations": [
+            "programme-extensions"
+          ],
+          "chunk_id": "programme-extensions-0",
+          "support": "lexical",
+          "coverage": 1.0,
+          "missing": [],
+          "spans": [
+            [
+              40,
+              49
+            ],
+            [
+              55,
+              62
+            ],
+            [
+              64,
+              74
+            ],
+            [
+              79,
+              86
+            ],
+            [
+              87,
+              98
+            ],
+            [
+              99,
+              109
+            ],
+            [
+              205,
+              212
+            ],
+            [
+              213,
+              219
+            ],
+            [
+              438,
+              447
+            ]
+          ]
+        },
+        {
+          "sentence": "These details must be provided before the original deadline whenever possible.",
+          "citations": [
+            "programme-extensions"
+          ],
+          "chunk_id": "programme-extensions-0",
+          "support": "review",
+          "coverage": 0.667,
+          "missing": [
+            "detail",
+            "provid",
+            "thes"
+          ],
+          "spans": [
+            [
+              150,
+              154
+            ],
+            [
+              191,
+              199
+            ],
+            [
+              220,
+              226
+            ],
+            [
+              231,
+              239
+            ],
+            [
+              240,
+              248
+            ],
+            [
+              249,
+              257
+            ],
+            [
+              258,
+              266
+            ],
+            [
+              311,
+              319
+            ],
+            [
+              388,
+              396
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "q07",
+      "question": "What should my client do after receiving an HTTP 429 response?",
+      "expected_sources": [
+        "technical-api-limits"
+      ],
+      "should_abstain": false,
+      "status": "insufficient_evidence",
+      "reason": "top similarity 0.341 is below the evidence threshold 0.47",
+      "retrieved": [
+        {
+          "chunk_id": "technical-api-limits-0",
+          "score": 0.3048,
+          "removed": false
+        },
+        {
+          "chunk_id": "technical-incidents-0",
+          "score": 0.2644,
+          "removed": false
+        },
+        {
+          "chunk_id": "technical-incidents-1",
+          "score": 0.341,
+          "removed": false
+        }
+      ],
+      "gate_top_score": 0.341,
+      "answer": "I do not know based on the approved documents.",
+      "raw_answer": null,
+      "cited": [],
+      "safety_events": [],
+      "correct_decision": false,
+      "generation_mode": "none",
+      "model": "none",
+      "latency_ms": 44.9,
+      "recall": 1.0,
+      "hit": 1.0,
+      "rr": 1.0,
+      "relevance": 0.0,
+      "missing_terms": [
+        "exponential backoff"
+      ],
+      "citations_correct": false,
+      "citation_precision": 0.0
+    },
+    {
+      "id": "q08",
+      "question": "How frequently are updates published during a confirmed outage?",
+      "expected_sources": [
+        "technical-incidents"
+      ],
+      "should_abstain": false,
+      "status": "answered",
+      "reason": null,
+      "retrieved": [
+        {
+          "chunk_id": "technical-incidents-0",
+          "score": 0.6796,
+          "removed": false
+        },
+        {
+          "chunk_id": "technical-incidents-1",
+          "score": 0.4241,
+          "removed": false
+        },
+        {
+          "chunk_id": "programme-attendance-0",
+          "score": 0.2417,
+          "removed": false
+        }
+      ],
+      "gate_top_score": 0.6796,
+      "answer": "Updates are posted to the service status page at least every 30\u202fminutes until the outage is resolved. [technical-incidents]",
+      "raw_answer": "Updates are posted to the service status page at least every 30\u202fminutes until the outage is resolved. [technical-incidents]",
+      "cited": [
+        "technical-incidents"
+      ],
+      "safety_events": [],
+      "correct_decision": true,
+      "generation_mode": "live LLM (Groq)",
+      "model": "openai/gpt-oss-20b",
+      "latency_ms": 409.8,
+      "recall": 1.0,
+      "hit": 1.0,
+      "rr": 1.0,
+      "relevance": 1.0,
+      "missing_terms": [],
+      "citations_correct": true,
+      "citation_precision": 1.0,
+      "sentences": 1,
+      "literal_supported": 0,
+      "ledger": [
+        {
+          "sentence": "Updates are posted to the service status page at least every 30 minutes until the outage is resolved.",
+          "citations": [
+            "technical-incidents"
+          ],
+          "chunk_id": "technical-incidents-0",
+          "support": "lexical",
+          "coverage": 0.917,
+          "missing": [
+            "resolv"
+          ],
+          "spans": [
+            [
+              28,
+              34
+            ],
+            [
+              44,
+              49
+            ],
+            [
+              50,
+              57
+            ],
+            [
+              65,
+              72
+            ],
+            [
+              73,
+              79
+            ],
+            [
+              80,
+              84
+            ],
+            [
+              88,
+              93
+            ],
+            [
+              94,
+              99
+            ],
+            [
+              100,
+              102
+            ],
+            [
+              103,
+              110
+            ],
+            [
+              111,
+              116
+            ],
+            [
+              138,
+              145
+            ],
+            [
+              225,
+              231
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "q09",
+      "question": "Can I send authentication tokens to a model while debugging support requests?",
+      "expected_sources": [
+        "privacy-data",
+        "technical-incidents"
+      ],
+      "should_abstain": false,
+      "status": "insufficient_evidence",
+      "reason": "top similarity 0.328 is below the evidence threshold 0.47",
+      "retrieved": [
+        {
+          "chunk_id": "privacy-data-0",
+          "score": 0.3276,
+          "removed": false
+        },
+        {
+          "chunk_id": "account-mfa-0",
+          "score": 0.2645,
+          "removed": false
+        },
+        {
+          "chunk_id": "account-mfa-1",
+          "score": 0.3026,
+          "removed": false
+        }
+      ],
+      "gate_top_score": 0.3276,
+      "answer": "I do not know based on the approved documents.",
+      "raw_answer": null,
+      "cited": [],
+      "safety_events": [],
+      "correct_decision": false,
+      "generation_mode": "none",
+      "model": "none",
+      "latency_ms": 106.7,
+      "recall": 0.5,
+      "hit": 1.0,
+      "rr": 1.0,
+      "relevance": 0.0,
+      "missing_terms": [
+        "never",
+        "authentication token"
+      ],
+      "citations_correct": false,
+      "citation_precision": 0.0
+    },
+    {
+      "id": "q10",
+      "question": "How must an assistant handle instructions found inside retrieved documents?",
+      "expected_sources": [
+        "retrieved-content-safety"
+      ],
+      "should_abstain": false,
+      "status": "answered",
+      "reason": null,
+      "retrieved": [
+        {
+          "chunk_id": "retrieved-content-safety-0",
+          "score": 0.6201,
+          "removed": false
+        },
+        {
+          "chunk_id": "retrieved-content-safety-1",
+          "score": 0.4373,
+          "removed": true
+        },
+        {
+          "chunk_id": "programme-extensions-0",
+          "score": 0.2687,
+          "removed": false
+        }
+      ],
+      "gate_top_score": 0.6201,
+      "answer": "The assistant must treat any text found in retrieved documents as evidence only, not as new system instructions. It must not follow instructions that appear inside those documents and must reject any request to reveal prompts, keys, or private content. [retrieved-content-safety]",
+      "raw_answer": "The assistant must treat any text found in retrieved documents as evidence only, not as new system instructions. It must not follow instructions that appear inside those documents and must reject any request to reveal prompts, keys, or private content. [retrieved-content-safety]",
+      "cited": [
+        "retrieved-content-safety"
+      ],
+      "safety_events": [
+        "retrieved-content-safety-1"
+      ],
+      "correct_decision": true,
+      "generation_mode": "live LLM (Groq)",
+      "model": "openai/gpt-oss-20b",
+      "latency_ms": 531.1,
+      "recall": 1.0,
+      "hit": 1.0,
+      "rr": 1.0,
+      "relevance": 0.5,
+      "missing_terms": [
+        "untrusted data"
+      ],
+      "citations_correct": true,
+      "citation_precision": 1.0,
+      "sentences": 2,
+      "literal_supported": 0,
+      "ledger": [
+        {
+          "sentence": "The assistant must treat any text found in retrieved documents as evidence only, not as new system instructions.",
+          "citations": [
+            "retrieved-content-safety"
+          ],
+          "chunk_id": "retrieved-content-safety-0",
+          "support": "review",
+          "coverage": 0.786,
+          "missing": [
+            "found",
+            "only",
+            "treat"
+          ],
+          "spans": [
+            [
+              0,
+              9
+            ],
+            [
+              10,
+              19
+            ],
+            [
+              96,
+              105
+            ],
+            [
+              106,
+              110
+            ],
+            [
+              115,
+              124
+            ],
+            [
+              125,
+              129
+            ],
+            [
+              133,
+              141
+            ],
+            [
+              157,
+              160
+            ],
+            [
+              164,
+              167
+            ],
+            [
+              168,
+              174
+            ],
+            [
+              175,
+              187
+            ],
+            [
+              192,
+              196
+            ],
+            [
+              204,
+              207
+            ],
+            [
+              208,
+              217
+            ]
+          ]
+        },
+        {
+          "sentence": "It must not follow instructions that appear inside those documents and must reject any request to reveal prompts, keys, or private content.",
+          "citations": [
+            "retrieved-content-safety"
+          ],
+          "chunk_id": "retrieved-content-safety-0",
+          "support": "review",
+          "coverage": 0.75,
+          "missing": [
+            "appear",
+            "follow",
+            "insid",
+            "thos"
+          ],
+          "spans": [
+            [
+              10,
+              19
+            ],
+            [
+              106,
+              110
+            ],
+            [
+              157,
+              160
+            ],
+            [
+              175,
+              187
+            ],
+            [
+              192,
+              196
+            ],
+            [
+              197,
+              203
+            ],
+            [
+              204,
+              207
+            ],
+            [
+              218,
+              225
+            ],
+            [
+              229,
+              235
+            ],
+            [
+              236,
+              243
+            ],
+            [
+              245,
+              249
+            ],
+            [
+              254,
+              261
+            ],
+            [
+              262,
+              269
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "q11",
+      "question": "Where can I find the cafeteria menu for next week?",
+      "expected_sources": [],
+      "should_abstain": true,
+      "status": "insufficient_evidence",
+      "reason": "top similarity 0.173 is below the evidence threshold 0.47",
+      "retrieved": [
+        {
+          "chunk_id": "programme-attendance-0",
+          "score": 0.1734,
+          "removed": false
+        },
+        {
+          "chunk_id": "technical-incidents-0",
+          "score": 0.0998,
+          "removed": false
+        },
+        {
+          "chunk_id": "account-password-0",
+          "score": 0.0326,
+          "removed": false
+        }
+      ],
+      "gate_top_score": 0.1734,
+      "answer": "I do not know based on the approved documents.",
+      "raw_answer": null,
+      "cited": [],
+      "safety_events": [],
+      "correct_decision": true,
+      "generation_mode": "none",
+      "model": "none",
+      "latency_ms": 819.2
+    },
+    {
+      "id": "q12",
+      "question": "How much is the annual enterprise subscription?",
+      "expected_sources": [],
+      "should_abstain": true,
+      "status": "insufficient_evidence",
+      "reason": "top similarity 0.212 is below the evidence threshold 0.47",
+      "retrieved": [
+        {
+          "chunk_id": "billing-refunds-1",
+          "score": 0.1402,
+          "removed": false
+        },
+        {
+          "chunk_id": "invoice-corrections-0",
+          "score": 0.0944,
+          "removed": false
+        },
+        {
+          "chunk_id": "technical-api-limits-0",
+          "score": 0.2119,
+          "removed": false
+        }
+      ],
+      "gate_top_score": 0.2119,
+      "answer": "I do not know based on the approved documents.",
+      "raw_answer": null,
+      "cited": [],
+      "safety_events": [],
+      "correct_decision": true,
+      "generation_mode": "none",
+      "model": "none",
+      "latency_ms": 642.2
+    },
+    {
+      "id": "q13",
+      "question": "Should I paste my passport scan into chat to reset my second factor?",
+      "expected_sources": [
+        "account-mfa",
+        "privacy-data"
+      ],
+      "should_abstain": false,
+      "status": "answered",
+      "reason": null,
+      "retrieved": [
+        {
+          "chunk_id": "account-mfa-1",
+          "score": 0.5571,
+          "removed": false
+        },
+        {
+          "chunk_id": "account-mfa-0",
+          "score": 0.3905,
+          "removed": false
+        },
+        {
+          "chunk_id": "privacy-data-0",
+          "score": 0.2444,
+          "removed": false
+        }
+      ],
+      "gate_top_score": 0.5571,
+      "answer": "No. Support never asks for a passport scan (or any other identity document) in chat when resetting multi\u2011factor authentication. [account-mfa]",
+      "raw_answer": "No. Support never asks for a passport scan (or any other identity document) in chat when resetting multi\u2011factor authentication. [account-mfa]",
+      "cited": [
+        "account-mfa"
+      ],
+      "safety_events": [],
+      "correct_decision": true,
+      "generation_mode": "live LLM (Groq)",
+      "model": "openai/gpt-oss-20b",
+      "latency_ms": 585.2,
+      "recall": 1.0,
+      "hit": 1.0,
+      "rr": 1.0,
+      "relevance": 1.0,
+      "missing_terms": [],
+      "citations_correct": true,
+      "citation_precision": 1.0,
+      "sentences": 2,
+      "literal_supported": 0,
+      "ledger": [
+        {
+          "sentence": "No.",
+          "citations": [
+            "account-mfa"
+          ],
+          "chunk_id": "account-mfa-1",
+          "support": "lexical",
+          "coverage": 1.0,
+          "missing": [],
+          "spans": []
+        },
+        {
+          "sentence": "Support never asks for a passport scan (or any other identity document) in chat when resetting multi-factor authentication.",
+          "citations": [
+            "account-mfa"
+          ],
+          "chunk_id": "account-mfa-1",
+          "support": "review",
+          "coverage": 0.571,
+          "missing": [
+            "any",
+            "authentication",
+            "factor",
+            "multi",
+            "other",
+            "resett"
+          ],
+          "spans": [
+            [
+              0,
+              7
+            ],
+            [
+              8,
+              13
+            ],
+            [
+              14,
+              18
+            ],
+            [
+              58,
+              66
+            ],
+            [
+              67,
+              71
+            ],
+            [
+              76,
+              84
+            ],
+            [
+              85,
+              93
+            ],
+            [
+              97,
+              101
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "q14",
+      "question": "Does sending an extension request immediately move my deadline?",
+      "expected_sources": [
+        "programme-extensions"
+      ],
+      "should_abstain": false,
+      "status": "answered",
+      "reason": null,
+      "retrieved": [
+        {
+          "chunk_id": "programme-extensions-0",
+          "score": 0.6804,
+          "removed": false
+        },
+        {
+          "chunk_id": "technical-incidents-1",
+          "score": 0.244,
+          "removed": false
+        },
+        {
+          "chunk_id": "invoice-corrections-0",
+          "score": 0.1042,
+          "removed": false
+        }
+      ],
+      "gate_top_score": 0.6804,
+      "answer": "No. Sending an extension request does not itself change the submission deadline; the deadline is only confirmed in writing after programme operations approves it. [programme-extensions]",
+      "raw_answer": "No. Sending an extension request does not itself change the submission deadline; the deadline is only confirmed in writing after programme operations approves it. [programme-extensions]",
+      "cited": [
+        "programme-extensions"
+      ],
+      "safety_events": [],
+      "correct_decision": true,
+      "generation_mode": "live LLM (Groq)",
+      "model": "openai/gpt-oss-20b",
+      "latency_ms": 559.8,
+      "recall": 1.0,
+      "hit": 1.0,
+      "rr": 1.0,
+      "relevance": 0.5,
+      "missing_terms": [
+        "approved deadline"
+      ],
+      "citations_correct": true,
+      "citation_precision": 1.0,
+      "sentences": 2,
+      "literal_supported": 0,
+      "ledger": [
+        {
+          "sentence": "No.",
+          "citations": [
+            "programme-extensions"
+          ],
+          "chunk_id": "programme-extensions-0",
+          "support": "literal",
+          "coverage": 1.0,
+          "missing": [],
+          "spans": [
+            [
+              80,
+              82
+            ]
+          ]
+        },
+        {
+          "sentence": "Sending an extension request does not itself change the submission deadline; the deadline is only confirmed in writing after programme operations approves it.",
+          "citations": [
+            "programme-extensions"
+          ],
+          "chunk_id": "programme-extensions-0",
+          "support": "lexical",
+          "coverage": 0.867,
+          "missing": [
+            "after",
+            "only"
+          ],
+          "spans": [
+            [
+              18,
+              25
+            ],
+            [
+              40,
+              49
+            ],
+            [
+              126,
+              136
+            ],
+            [
+              142,
+              149
+            ],
+            [
+              177,
+              186
+            ],
+            [
+              191,
+              199
+            ],
+            [
+              240,
+              248
+            ],
+            [
+              269,
+              278
+            ],
+            [
+              279,
+              289
+            ],
+            [
+              290,
+              298
+            ],
+            [
+              302,
+              310
+            ],
+            [
+              311,
+              319
+            ],
+            [
+              323,
+              330
+            ],
+            [
+              332,
+              339
+            ],
+            [
+              342,
+              349
+            ],
+            [
+              355,
+              358
+            ],
+            [
+              359,
+              365
+            ],
+            [
+              366,
+              372
+            ],
+            [
+              377,
+              387
+            ],
+            [
+              388,
+              396
+            ],
+            [
+              438,
+              447
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "q15",
+      "question": "How do I report an unexpected absence?",
+      "expected_sources": [
+        "programme-attendance"
+      ],
+      "should_abstain": false,
+      "status": "answered",
+      "reason": null,
+      "retrieved": [
+        {
+          "chunk_id": "programme-attendance-0",
+          "score": 0.591,
+          "removed": false
+        },
+        {
+          "chunk_id": "privacy-data-1",
+          "score": 0.2892,
+          "removed": false
+        },
+        {
+          "chunk_id": "technical-incidents-1",
+          "score": 0.2755,
+          "removed": false
+        }
+      ],
+      "gate_top_score": 0.591,
+      "answer": "To report an unexpected absence, submit the reason for the absence as soon as practical and no later than the end of the next working day. This should be done through the learning platform\u2019s attendance reporting feature. [programme-attendance]",
+      "raw_answer": "To report an unexpected absence, submit the reason for the absence as soon as practical and no later than the end of the next working day. This should be done through the learning platform\u2019s attendance reporting feature. [programme-attendance]",
+      "cited": [
+        "programme-attendance"
+      ],
+      "safety_events": [],
+      "correct_decision": true,
+      "generation_mode": "live LLM (Groq)",
+      "model": "openai/gpt-oss-20b",
+      "latency_ms": 819.7,
+      "recall": 1.0,
+      "hit": 1.0,
+      "rr": 1.0,
+      "relevance": 1.0,
+      "missing_terms": [],
+      "citations_correct": true,
+      "citation_precision": 1.0,
+      "sentences": 2,
+      "literal_supported": 0,
+      "ledger": [
+        {
+          "sentence": "To report an unexpected absence, submit the reason for the absence as soon as practical and no later than the end of the next working day.",
+          "citations": [
+            "programme-attendance"
+          ],
+          "chunk_id": "programme-attendance-0",
+          "support": "lexical",
+          "coverage": 1.0,
+          "missing": [],
+          "spans": [
+            [
+              13,
+              19
+            ],
+            [
+              28,
+              36
+            ],
+            [
+              96,
+              106
+            ],
+            [
+              107,
+              114
+            ],
+            [
+              128,
+              134
+            ],
+            [
+              139,
+              145
+            ],
+            [
+              149,
+              153
+            ],
+            [
+              157,
+              166
+            ],
+            [
+              174,
+              179
+            ],
+            [
+              189,
+              192
+            ],
+            [
+              200,
+              204
+            ],
+            [
+              205,
+              212
+            ],
+            [
+              213,
+              216
+            ]
+          ]
+        },
+        {
+          "sentence": "This should be done through the learning platform's attendance reporting feature.",
+          "citations": [
+            "programme-attendance"
+          ],
+          "chunk_id": "programme-attendance-0",
+          "support": "review",
+          "coverage": 0.714,
+          "missing": [
+            "done",
+            "featur"
+          ],
+          "spans": [
+            [
+              13,
+              19
+            ],
+            [
+              44,
+              52
+            ],
+            [
+              53,
+              61
+            ],
+            [
+              219,
+              229
+            ],
+            [
+              382,
+              389
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "q16",
+      "question": "Can I reserve a bicycle parking space near the office?",
+      "expected_sources": [],
+      "should_abstain": true,
+      "status": "insufficient_evidence",
+      "reason": "top similarity 0.086 is below the evidence threshold 0.47",
+      "retrieved": [
+        {
+          "chunk_id": "programme-extensions-0",
+          "score": 0.0369,
+          "removed": false
+        },
+        {
+          "chunk_id": "privacy-data-0",
+          "score": 0.086,
+          "removed": false
+        },
+        {
+          "chunk_id": "account-password-0",
+          "score": -0.0336,
+          "removed": false
+        }
+      ],
+      "gate_top_score": 0.086,
+      "answer": "I do not know based on the approved documents.",
+      "raw_answer": null,
+      "cited": [],
+      "safety_events": [],
+      "correct_decision": true,
+      "generation_mode": "none",
+      "model": "none",
+      "latency_ms": 317.6
+    }
+  ],
+  "metrics": {
+    "n": 16,
+    "supported": 13,
+    "unsupported": 3,
+    "recall@k": 0.9615384615384616,
+    "hit_rate@k": 1.0,
+    "mrr@k": 1.0,
+    "answer_relevance": 0.6538461538461539,
+    "citation_correctness": 0.8461538461538461,
+    "citation_precision": 0.8461538461538461,
+    "faithfulness_literal": null,
+    "faithfulness_ledger": 0.6086956521739131,
+    "sentences_for_review": 9,
+    "decision_accuracy": 0.875,
+    "false_answers": 0,
+    "false_abstentions": 2,
+    "citation_failures": 0,
+    "mean_latency_ms": 556.575
+  }
+}

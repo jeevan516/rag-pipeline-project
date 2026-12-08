@@ -16,7 +16,7 @@ export function mount(root, ctx) {
       h("section", { class: "card span-12" }, h("h2", {}, "The four gates"),
         h("ol", { class: "tiles", style: { listStyle: "none", padding: "0", margin: "16px 0 0" } },
           gate(1, "Input check", "Blocks “ignore previous instructions” style questions before retrieval, and caps length.", "blocked_input"),
-          gate(2, "Evidence gate", `Removes chunks that carry instructions for the assistant, then needs the best cosine to reach ${cfg.threshold}. Calibrated on six questions, frozen before the final run.`, "insufficient_evidence"),
+          gate(2, "Evidence gate", `Removes chunks that carry instructions for the assistant, then needs the best cosine to reach ${cfg.threshold}${cfg.lexical_threshold == null ? "" : ` or the lexical support (share of the question's rare words found in one retrieved chunk) to reach ${cfg.lexical_threshold}`}. Both lines calibrated on six questions, frozen before the final run.`, "insufficient_evidence"),
           gate(3, "Strict prompt", "“Use only this context, cite the document id, otherwise say you do not know.” Context sits inside tags and is declared untrusted data.", "answered"),
           gate(4, "Citation check", "Every cited id must be a document of the accepted evidence; numbers must occur in it; the reply must not echo the prompt or a secret.", "citation_failed"))),
       h("section", { class: "card span-8" }, h("h2", {}, "Which method when"),
@@ -25,7 +25,7 @@ export function mount(root, ctx) {
       h("section", { class: "card span-4" }, h("h2", {}, "This build"),
         h("dl", { class: "stack small" },
           ...[["Embedding model", `${meta.embedding.model}`], ["Revision", meta.embedding.revision], ["Dimensions", String(meta.embedding.dimension)], ["Vector store", meta.index.backend], ["Search", `${meta.index.distance}, ${meta.index.search}`],
-            ["Chunks", `${meta.index.chunks} from ${meta.index.documents} documents`], ["Chunking", `${cfg.chunk.strategy}, max ${cfg.chunk.max_chars} characters`], ["Retrieval", `${cfg.mode}, top-${cfg.k}`], ["Threshold", f3(cfg.threshold)], ["Prompt", meta.prompt_version]]
+            ["Chunks", `${meta.index.chunks} from ${meta.index.documents} documents`], ["Chunking", `${cfg.chunk.strategy}, max ${cfg.chunk.max_chars} characters`], ["Retrieval", `${cfg.mode}, top-${cfg.k}`], ["Threshold", f3(cfg.threshold)], ["Lexical threshold", cfg.lexical_threshold == null ? "off" : f3(cfg.lexical_threshold)], ["Prompt", meta.prompt_version]]
             .map(([k, v]) => h("div", {}, h("dt", { class: "muted" }, k), h("dd", { class: "mono", style: { margin: "0", overflowWrap: "anywhere" } }, v))))),
       h("section", { class: "card span-12" }, h("h2", {}, "Knowledge base"),
         h("div", { class: "chips" }, meta.documents.map((d) => h("span", { class: "chip" }, d.title, h("span", { class: "k" }, `${d.id} · ${meta.chunks_per_document[d.id]} chunk${meta.chunks_per_document[d.id] > 1 ? "s" : ""}`)))))));

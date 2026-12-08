@@ -61,6 +61,13 @@ def cmd_calibrate(args: argparse.Namespace) -> int:
         print("reports/decision.json already exists: the choice is frozen. Use --check, or --refreeze to replace it.")
         return 1
     record = calibration.run_calibration(embedder, HashEmbedder())
+    previous = calibration.archive_previous()
+    if previous:
+        record["supersedes"] = {
+            "archived_as": f"reports/history/{previous.name}",
+            "note": "the earlier frozen decision is kept in reports/history/ and was not edited",
+        }
+        print(f"Previous decision archived to {previous}")
     calibration.save(record)
     from .tracking import log_calibration
 

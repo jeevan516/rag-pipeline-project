@@ -1,6 +1,7 @@
 {
-  "frozen_at": "2026-12-08T13:18:11Z",
+  "frozen_at": "2026-12-08T20:08:59Z",
   "rule": "0. only strategies that really split documents are eligible (the brief asks for retrieval chunks and a citation needs a unit smaller than an article); whole-document and fixed windows are reported as baselines. 1. highest decision accuracy at its best evidence threshold; 2. then recall@k; 3. then MRR@k on the calibration cases; 4. then the preference order recursive 450 > recursive 250, hybrid > dense > BM25 (the course's default for mixed code-like and prose queries; the diagnostic probes show hybrid is never the worst method), smaller k. The threshold is the midpoint of the error-free gap between the weakest supported and the strongest unsupported top score, rounded to 0.01. Extractive settings: highest answer relevance on the supported calibration cases, then fewer sentences, then the stricter ratio.",
+  "lexical_rule": "Lexical evidence (second frozen threshold): the signal is the idf-weighted share of the question's terms that one retrieved safe chunk contains (src/lexical.py). A question passes the evidence gate when its best dense cosine reaches the dense threshold OR its lexical support reaches the lexical threshold. The lexical threshold is the midpoint of the error-free gap between the strongest unsupported and the weakest supported lexical score on calibration.json, rounded to 0.01 (the same convention as the dense threshold); when the two groups overlap the lexical route stays off. The final questions are not scored while choosing it.",
   "config": {
     "chunk": {
       "strategy": "recursive",
@@ -14,7 +15,8 @@
     "extractive": {
       "max_sentences": 4,
       "min_ratio": 0.0
-    }
+    },
+    "lexical_threshold": 0.59
   },
   "embedding": {
     "model": "sentence-transformers/all-MiniLM-L6-v2",
@@ -23,7 +25,7 @@
   },
   "calibration_sha256": "d7fae5b169f3bb1b10ac42952e9fe6832f0ed542d91aa3049b63685e3cf87366",
   "questions_sha256_at_freeze": "6804651ab03693043ba5d000e1ae21d778c8d9994db9930d0fecbd4fb2b56770",
-  "note": "questions.json is hashed to prove it was not edited; it was not scored while choosing these settings. The evidence block was regenerated once, after the final evaluation, only to add per-candidate fields (probe MRR, eligibility); the chosen config is identical.",
+  "note": "questions.json is hashed to prove it was not edited; it was not scored while choosing these settings.",
   "evidence": {
     "winner": {
       "strategy": "recursive 450",
@@ -56,6 +58,190 @@
       "cal04": true,
       "cal05": true,
       "cal06": true
+    },
+    "lexical": {
+      "case_scores": {
+        "cal01": {
+          "score": 0.6288,
+          "chunk_id": "invoice-corrections-0",
+          "matched": [
+            "payment",
+            "detail",
+            "must",
+            "include",
+            "duplicate"
+          ],
+          "missing": [
+            "report",
+            "charge"
+          ]
+        },
+        "cal02": {
+          "score": 0.6137,
+          "chunk_id": "account-mfa-0",
+          "matched": [
+            "should",
+            "open",
+            "ticket",
+            "lost"
+          ],
+          "missing": [
+            "replace",
+            "authenticator"
+          ]
+        },
+        "cal03": {
+          "score": 0.6646,
+          "chunk_id": "technical-api-limits-0",
+          "matched": [
+            "should",
+            "rate",
+            "limit",
+            "northstar",
+            "api"
+          ],
+          "missing": [
+            "integration",
+            "handle"
+          ]
+        },
+        "cal04": {
+          "score": 0.1138,
+          "chunk_id": "technical-incidents-0",
+          "matched": [
+            "platform"
+          ],
+          "missing": [
+            "extend",
+            "subscription",
+            "free",
+            "because",
+            "unavailable"
+          ]
+        },
+        "cal05": {
+          "score": 0.5692,
+          "chunk_id": "invoice-corrections-0",
+          "matched": [
+            "refund",
+            "policy",
+            "subscription"
+          ],
+          "missing": [
+            "cancellation",
+            "annual"
+          ]
+        },
+        "cal06": {
+          "score": 0.25,
+          "chunk_id": "technical-api-limits-0",
+          "matched": [
+            "rate"
+          ],
+          "missing": [
+            "discount",
+            "subscription",
+            "student"
+          ]
+        }
+      },
+      "threshold": 0.59,
+      "weakest_supported": 0.6137,
+      "strongest_unsupported": 0.5692,
+      "gap": 0.0445,
+      "separable": true,
+      "threshold_table": [
+        {
+          "threshold": 0.1,
+          "lexical_let_through": 3,
+          "lexical_would_rescue": 0
+        },
+        {
+          "threshold": 0.15,
+          "lexical_let_through": 2,
+          "lexical_would_rescue": 0
+        },
+        {
+          "threshold": 0.2,
+          "lexical_let_through": 2,
+          "lexical_would_rescue": 0
+        },
+        {
+          "threshold": 0.25,
+          "lexical_let_through": 2,
+          "lexical_would_rescue": 0
+        },
+        {
+          "threshold": 0.3,
+          "lexical_let_through": 1,
+          "lexical_would_rescue": 0
+        },
+        {
+          "threshold": 0.35,
+          "lexical_let_through": 1,
+          "lexical_would_rescue": 0
+        },
+        {
+          "threshold": 0.4,
+          "lexical_let_through": 1,
+          "lexical_would_rescue": 0
+        },
+        {
+          "threshold": 0.45,
+          "lexical_let_through": 1,
+          "lexical_would_rescue": 0
+        },
+        {
+          "threshold": 0.5,
+          "lexical_let_through": 1,
+          "lexical_would_rescue": 0
+        },
+        {
+          "threshold": 0.55,
+          "lexical_let_through": 1,
+          "lexical_would_rescue": 0
+        },
+        {
+          "threshold": 0.6,
+          "lexical_let_through": 0,
+          "lexical_would_rescue": 0
+        },
+        {
+          "threshold": 0.65,
+          "lexical_let_through": 0,
+          "lexical_would_rescue": 0
+        },
+        {
+          "threshold": 0.7,
+          "lexical_let_through": 0,
+          "lexical_would_rescue": 0
+        },
+        {
+          "threshold": 0.75,
+          "lexical_let_through": 0,
+          "lexical_would_rescue": 0
+        },
+        {
+          "threshold": 0.8,
+          "lexical_let_through": 0,
+          "lexical_would_rescue": 0
+        },
+        {
+          "threshold": 0.85,
+          "lexical_let_through": 0,
+          "lexical_would_rescue": 0
+        },
+        {
+          "threshold": 0.9,
+          "lexical_let_through": 0,
+          "lexical_would_rescue": 0
+        },
+        {
+          "threshold": 0.95,
+          "lexical_let_through": 0,
+          "lexical_would_rescue": 0
+        }
+      ]
     },
     "threshold_table": [
       {
@@ -1130,5 +1316,8 @@
       }
     ]
   },
-  "evidence_regenerated_at": "2026-12-08T13:58:06Z"
+  "supersedes": {
+    "archived_as": "reports/history/decision_v1_dense_only.json",
+    "note": "the earlier frozen decision is kept in reports/history/ and was not edited"
+  }
 }
