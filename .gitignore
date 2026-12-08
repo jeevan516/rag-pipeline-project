@@ -26,6 +26,5 @@ solution/reports/*.json
 
 # Student implementation artifacts
 storage/
-reports/*.json
 shots/tmp/
 node_modules/
