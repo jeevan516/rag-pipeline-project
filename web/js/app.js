@@ -7,6 +7,7 @@ const VIEWS = [
   { id: "lab", label: "Threshold lab", load: () => import("./lab.js") },
   { id: "review", label: "Review log", load: () => import("./review.js") },
   { id: "evaluation", label: "Evaluation", load: () => import("./evaluation.js") },
+  { id: "methods", label: "Methods", load: () => import("./methods.js") },
   { id: "about", label: "How it works", load: () => import("./about.js") },
 ];
 

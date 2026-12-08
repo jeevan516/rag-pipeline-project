@@ -208,3 +208,5 @@ input[type="range"] { width: 100%; accent-color: var(--accent); min-height: 44px
 
 [hidden] { display: none !important; }
 @media (max-width: 1599px) { .brand-sub { display: none; } }
+tbody th { text-transform: none; letter-spacing: 0; font-size: var(--fs-sm); color: var(--ink); position: static; background: var(--surface); }
+@media (max-width: 1499px) { .tab { padding: var(--s-2) 9px; font-size: var(--fs-sm); } .top { gap: var(--s-3); } .pill { padding: 6px 10px; } }
