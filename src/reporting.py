@@ -20,6 +20,7 @@ RUBRIC = """\
 - `answer relevance`: share of the case's `required_terms` that occur in the answer (case-insensitive, whitespace collapsed). Literal term coverage, not a semantic judge. A false abstention scores 0. Unsupported questions are scored by decision accuracy instead.
 - `citation correctness`: supported question answered and at least one cited id is an expected source. A false abstention is incorrect. `citation precision` is the stricter companion: the share of cited ids that are expected sources, averaged over supported questions (0 for a false abstention).
 - `faithfulness` (literal support): over answered cases, the share of answer sentences that occur verbatim (citation removed, whitespace collapsed) in a chunk of a document they cite. This is literal support, not entailment: it proves nothing was invented, not that a sentence answers the question. It is only defined for the extractive path (every sentence is a quote); live paraphrases are not rated by this rubric and need review (see the live section).
+- `evidence-ledger support`: the deterministic check behind the app's evidence ledger, applied to every answer sentence (citations of a paragraph are carried back to its uncited sentences). `literal` = verbatim in the cited chunk; `lexical` = at least 80% of its stemmed content words and all numbers occur in the cited chunk; `review` = cited but below that. The share counts literal and lexical sentences. It is a triage proxy, not entailment: coverage cannot tell a harmless paraphrase from an embellishment.
 - `decision accuracy`: supported questions answered and unsupported questions abstained, over all questions. `blocked_input` and `citation_failed` count as wrong decisions.
 """
 
@@ -37,6 +38,8 @@ def _metrics_table(runs: dict[str, dict]) -> str:
         ("Citation correctness (cites an expected source)", "citation_correctness"),
         ("Citation precision (share of cited ids that are expected)", "citation_precision"),
         ("Faithfulness (literal support, answered cases)", "faithfulness_literal"),
+        ("Evidence-ledger support (literal or lexical, share of sentences)", "faithfulness_ledger"),
+        ("Sentences the ledger sends to human review", "sentences_for_review"),
         ("Decision accuracy", "decision_accuracy"),
         ("False answers (unsupported but answered)", "false_answers"),
         ("False abstentions (supported but refused)", "false_abstentions"),
@@ -51,7 +54,7 @@ def _metrics_table(runs: dict[str, dict]) -> str:
             v = run["metrics"][key]
             cells.append(
                 str(v)
-                if key.startswith("false") or key == "citation_failures"
+                if key.startswith("false") or key in ("citation_failures", "sentences_for_review")
                 else (f"{v:.0f}" if key == "mean_latency_ms" else _f(v))
             )
         lines.append(f"| {label} | " + " | ".join(cells) + " |")

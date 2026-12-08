@@ -115,9 +115,39 @@ def evaluate_case(pipeline, case: dict, live: bool = False) -> dict:
         row["citations_correct"] = answered and any(c in expected for c in cited)
         row["citation_precision"] = (sum(c in expected for c in cited) / len(cited)) if answered and cited else 0.0
     if result.status == "answered":
+        row["ledger"] = [x.to_dict() for x in result.ledger]
         row["sentences"] = result.sentences
         row["literal_supported"] = result.literal_supported
     return row
+
+
+def _ledger_share(answered: list[dict]) -> float | None:
+    sentences = [s for r in answered for s in r.get("ledger", [])]
+    if not sentences:
+        return None
+    return sum(s["support"] in ("literal", "lexical") for s in sentences) / len(sentences)
+
+
+def rescore(rows: list[dict]) -> list[dict]:
+    """Add the evidence ledger to stored rows from their raw answers, without calling any model.
+
+    Evidence is rebuilt from the deterministic chunking: the retrieved, non-removed chunks of each row."""
+    from .config import ChunkConfig
+    from .ingestion import build_chunks, load_documents
+    from .ledger import build_ledger
+    from .retrieval import Hit
+
+    chunks = {c.chunk_id: c for c in build_chunks(load_documents(), ChunkConfig())}
+    for row in rows:
+        if row["status"] != "answered":
+            continue
+        evidence = [
+            Hit(i, x["score"], chunks[x["chunk_id"]], x["score"])
+            for i, x in enumerate(row["retrieved"], 1)
+            if not x["removed"]
+        ]
+        row["ledger"] = [x.to_dict() for x in build_ledger(row.get("raw_answer") or row["answer"], evidence)]
+    return rows
 
 
 def aggregate(rows: list[dict]) -> dict:
@@ -138,6 +168,10 @@ def aggregate(rows: list[dict]) -> dict:
             sum(r["literal_supported"] for r in literal_pool) / sum(r["sentences"] for r in literal_pool)
             if literal_pool and len(literal_pool) == len(answered)
             else None
+        ),
+        "faithfulness_ledger": _ledger_share(answered),
+        "sentences_for_review": sum(
+            s["support"] in ("review", "unsupported") for r in answered for s in r.get("ledger", [])
         ),
         "decision_accuracy": mean([float(r["correct_decision"]) for r in rows]),
         "false_answers": sum(1 for r in rows if r["should_abstain"] and r["status"] == "answered"),

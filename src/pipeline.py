@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import json
 import time
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -28,6 +28,7 @@ from .generation import (
     content_terms,
     literal_support,
 )
+from .ledger import LedgerEntry, build_ledger
 from .retrieval import Index
 from .safety import check_input, filter_evidence, scan_output
 
@@ -64,6 +65,7 @@ class Answer:
     citation_check: CitationCheck | None = None
     literal_supported: int = 0  # answer sentences found verbatim in the cited evidence
     sentences: int = 0
+    ledger: list[LedgerEntry] = field(default_factory=list)
     prompt: dict | None = None
     generation_mode: str = "none"
     model: str = "none"
@@ -167,6 +169,7 @@ class Pipeline:
         else:
             result.status, result.answer = "answered", raw
             result.literal_supported, result.sentences = literal_support(raw, accepted)
+            result.ledger = build_ledger(raw, accepted)
         return self._finish(result, started, document_ids, section)
 
     def _finish(self, result: Answer, started: float, document_ids, section) -> Answer:
