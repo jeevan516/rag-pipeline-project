@@ -83,3 +83,11 @@ def test_request_log_is_written(client, tmp_path):
 def test_chunks_endpoint_exposes_metadata(client):
     chunks = client.get("/api/chunks").json()
     assert chunks and {"document_id", "title", "position", "text"} <= set(chunks[0])
+
+
+def test_threshold_endpoint_lists_labelled_questions_with_scores(client):
+    d = client.get("/api/threshold").json()
+    assert d["frozen"] == 0.2 and len(d["rows"]) == 22
+    assert {r["set"] for r in d["rows"]} == {"calibration", "final"}
+    assert all(0.0 <= r["score"] <= 1.0 for r in d["rows"] if r["score"] is not None)
+    assert d["calibration_range"] is None or d["calibration_range"][0] < d["calibration_range"][1]

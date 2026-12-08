@@ -3,6 +3,7 @@ import { clear, h } from "./ui.js";
 
 const VIEWS = [
   { id: "playground", label: "Playground", load: () => import("./playground.js") },
+  { id: "lab", label: "Threshold lab", load: () => import("./lab.js") },
   { id: "evaluation", label: "Evaluation", load: () => import("./evaluation.js") },
   { id: "about", label: "How it works", load: () => import("./about.js") },
 ];

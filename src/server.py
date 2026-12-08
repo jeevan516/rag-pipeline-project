@@ -23,6 +23,7 @@ from pydantic import BaseModel, Field
 
 from . import config
 from .embeddings import HashEmbedder, default_embedder
+from .explorer import perfect_range, question_scores
 from .generation import PROMPT_VERSION, live_generator_from_env
 from .ingestion import build_chunks, load_documents, summarise
 from .pipeline import Pipeline, PipelineConfig, load_pipeline
@@ -82,6 +83,7 @@ class State:
         self.ask_limiter = RateLimiter(int(os.environ.get("ASK_RATE_PER_MIN", "30")))
         self.live_limiter = RateLimiter(int(os.environ.get("LIVE_RATE_PER_MIN", "10")))
         self.started = time.time()
+        self.scores: list[dict] | None = None
 
 
 def build_state(
@@ -209,6 +211,18 @@ def create_app(state: State | None = None) -> FastAPI:
                 for cid, score in idx.dense_scores(body.question).items()
             ]
         return out
+
+    @app.get("/api/threshold")
+    def threshold() -> dict:
+        s = get_state()
+        if s.scores is None:  # computed once: the best safe cosine of each labelled question never changes
+            s.scores = question_scores(s.pipeline)
+        rows = s.scores
+        return {
+            "frozen": s.pipeline.config.threshold,
+            "rows": rows,
+            "calibration_range": perfect_range([r for r in rows if r["set"] == "calibration"]),
+        }
 
     @app.get("/api/evaluation")
     def evaluation() -> dict:
