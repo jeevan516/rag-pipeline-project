@@ -46,44 +46,44 @@ Weakest supported top score 0.496; strongest unsupported 0.441; error-free gap 0
 
 ## Retrieval candidates (calibration set)
 
-| Chunking | Mode | k | recall@k | MRR@k | Best accuracy | Threshold | Gap |
-|---|---|---:|---:|---:|---:|---:|---:|
-| recursive 450 | hybrid | 3 | 1.0 | 1.0 | 1.0 | 0.47 | 0.0543 |
-| recursive 450 | hybrid | 4 | 1.0 | 1.0 | 1.0 | 0.47 | 0.0543 |
-| recursive 450 | hybrid | 5 | 1.0 | 1.0 | 1.0 | 0.47 | 0.0543 |
-| recursive 450 | dense | 3 | 1.0 | 1.0 | 1.0 | 0.47 | 0.0543 |
-| recursive 450 | dense | 4 | 1.0 | 1.0 | 1.0 | 0.47 | 0.0543 |
-| recursive 450 | dense | 5 | 1.0 | 1.0 | 1.0 | 0.47 | 0.0543 |
-| recursive 450 | bm25 | 3 | 1.0 | 1.0 | 1.0 | 0.47 | 0.0543 |
-| recursive 450 | bm25 | 4 | 1.0 | 1.0 | 1.0 | 0.47 | 0.0543 |
-| recursive 450 | bm25 | 5 | 1.0 | 1.0 | 1.0 | 0.47 | 0.0543 |
-| recursive 250 | hybrid | 3 | 1.0 | 0.833 | 1.0 | 0.47 | 0.0543 |
-| recursive 250 | hybrid | 4 | 1.0 | 0.833 | 1.0 | 0.47 | 0.0543 |
-| recursive 250 | hybrid | 5 | 1.0 | 0.833 | 1.0 | 0.47 | 0.0543 |
-| recursive 250 | dense | 3 | 1.0 | 0.833 | 1.0 | 0.47 | 0.0543 |
-| recursive 250 | dense | 4 | 1.0 | 0.833 | 1.0 | 0.47 | 0.0543 |
-| recursive 250 | dense | 5 | 1.0 | 0.833 | 1.0 | 0.47 | 0.0543 |
-| recursive 250 | bm25 | 3 | 1.0 | 1.0 | 1.0 | 0.47 | 0.0543 |
-| recursive 250 | bm25 | 4 | 1.0 | 1.0 | 1.0 | 0.47 | 0.0543 |
-| recursive 250 | bm25 | 5 | 1.0 | 1.0 | 1.0 | 0.47 | 0.0543 |
-| whole document | hybrid | 3 | 1.0 | 1.0 | 1.0 | 0.43 | 0.0711 |
-| whole document | hybrid | 4 | 1.0 | 1.0 | 1.0 | 0.43 | 0.0711 |
-| whole document | hybrid | 5 | 1.0 | 1.0 | 1.0 | 0.43 | 0.0711 |
-| whole document | dense | 3 | 1.0 | 1.0 | 1.0 | 0.43 | 0.0711 |
-| whole document | dense | 4 | 1.0 | 1.0 | 1.0 | 0.43 | 0.0711 |
-| whole document | dense | 5 | 1.0 | 1.0 | 1.0 | 0.43 | 0.0711 |
-| whole document | bm25 | 3 | 1.0 | 1.0 | 1.0 | 0.36 | 0.2028 |
-| whole document | bm25 | 4 | 1.0 | 1.0 | 1.0 | 0.43 | 0.0711 |
-| whole document | bm25 | 5 | 1.0 | 1.0 | 1.0 | 0.43 | 0.0711 |
-| fixed 200/80 | hybrid | 3 | 1.0 | 1.0 | 1.0 | 0.5 | 0.0554 |
-| fixed 200/80 | hybrid | 4 | 1.0 | 1.0 | 1.0 | 0.5 | 0.0554 |
-| fixed 200/80 | hybrid | 5 | 1.0 | 1.0 | 1.0 | 0.5 | 0.0554 |
-| fixed 200/80 | dense | 3 | 1.0 | 1.0 | 1.0 | 0.5 | 0.0554 |
-| fixed 200/80 | dense | 4 | 1.0 | 1.0 | 1.0 | 0.5 | 0.0554 |
-| fixed 200/80 | dense | 5 | 1.0 | 1.0 | 1.0 | 0.5 | 0.0554 |
-| fixed 200/80 | bm25 | 3 | 1.0 | 1.0 | 1.0 | 0.48 | 0.0936 |
-| fixed 200/80 | bm25 | 4 | 1.0 | 1.0 | 1.0 | 0.48 | 0.0936 |
-| fixed 200/80 | bm25 | 5 | 1.0 | 1.0 | 1.0 | 0.48 | 0.0936 |
+| Chunking | Mode | k | recall@k | MRR@k | Probe MRR@5 | Best accuracy | Threshold | Gap | Eligible |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---|
+| recursive 450 | hybrid | 3 | 1.0 | 1.0 | 0.854 | 1.0 | 0.47 | 0.0543 | yes |
+| recursive 450 | hybrid | 4 | 1.0 | 1.0 | 0.854 | 1.0 | 0.47 | 0.0543 | yes |
+| recursive 450 | hybrid | 5 | 1.0 | 1.0 | 0.854 | 1.0 | 0.47 | 0.0543 | yes |
+| recursive 450 | dense | 3 | 1.0 | 1.0 | 0.688 | 1.0 | 0.47 | 0.0543 | yes |
+| recursive 450 | dense | 4 | 1.0 | 1.0 | 0.688 | 1.0 | 0.47 | 0.0543 | yes |
+| recursive 450 | dense | 5 | 1.0 | 1.0 | 0.688 | 1.0 | 0.47 | 0.0543 | yes |
+| recursive 450 | bm25 | 3 | 1.0 | 1.0 | 0.938 | 1.0 | 0.47 | 0.0543 | yes |
+| recursive 450 | bm25 | 4 | 1.0 | 1.0 | 0.938 | 1.0 | 0.47 | 0.0543 | yes |
+| recursive 450 | bm25 | 5 | 1.0 | 1.0 | 0.938 | 1.0 | 0.47 | 0.0543 | yes |
+| recursive 250 | hybrid | 3 | 1.0 | 0.833 | 0.938 | 1.0 | 0.47 | 0.0543 | yes |
+| recursive 250 | hybrid | 4 | 1.0 | 0.833 | 0.938 | 1.0 | 0.47 | 0.0543 | yes |
+| recursive 250 | hybrid | 5 | 1.0 | 0.833 | 0.938 | 1.0 | 0.47 | 0.0543 | yes |
+| recursive 250 | dense | 3 | 1.0 | 0.833 | 0.875 | 1.0 | 0.47 | 0.0543 | yes |
+| recursive 250 | dense | 4 | 1.0 | 0.833 | 0.875 | 1.0 | 0.47 | 0.0543 | yes |
+| recursive 250 | dense | 5 | 1.0 | 0.833 | 0.875 | 1.0 | 0.47 | 0.0543 | yes |
+| recursive 250 | bm25 | 3 | 1.0 | 1.0 | 0.917 | 1.0 | 0.47 | 0.0543 | yes |
+| recursive 250 | bm25 | 4 | 1.0 | 1.0 | 0.917 | 1.0 | 0.47 | 0.0543 | yes |
+| recursive 250 | bm25 | 5 | 1.0 | 1.0 | 0.917 | 1.0 | 0.47 | 0.0543 | yes |
+| whole document | hybrid | 3 | 1.0 | 1.0 | 0.938 | 1.0 | 0.43 | 0.0711 | baseline |
+| whole document | hybrid | 4 | 1.0 | 1.0 | 0.938 | 1.0 | 0.43 | 0.0711 | baseline |
+| whole document | hybrid | 5 | 1.0 | 1.0 | 0.938 | 1.0 | 0.43 | 0.0711 | baseline |
+| whole document | dense | 3 | 1.0 | 1.0 | 0.9 | 1.0 | 0.43 | 0.0711 | baseline |
+| whole document | dense | 4 | 1.0 | 1.0 | 0.9 | 1.0 | 0.43 | 0.0711 | baseline |
+| whole document | dense | 5 | 1.0 | 1.0 | 0.9 | 1.0 | 0.43 | 0.0711 | baseline |
+| whole document | bm25 | 3 | 1.0 | 1.0 | 0.938 | 1.0 | 0.36 | 0.2028 | baseline |
+| whole document | bm25 | 4 | 1.0 | 1.0 | 0.938 | 1.0 | 0.43 | 0.0711 | baseline |
+| whole document | bm25 | 5 | 1.0 | 1.0 | 0.938 | 1.0 | 0.43 | 0.0711 | baseline |
+| fixed 200/80 | hybrid | 3 | 1.0 | 1.0 | 0.938 | 1.0 | 0.5 | 0.0554 | baseline |
+| fixed 200/80 | hybrid | 4 | 1.0 | 1.0 | 0.938 | 1.0 | 0.5 | 0.0554 | baseline |
+| fixed 200/80 | hybrid | 5 | 1.0 | 1.0 | 0.938 | 1.0 | 0.5 | 0.0554 | baseline |
+| fixed 200/80 | dense | 3 | 1.0 | 1.0 | 0.875 | 1.0 | 0.5 | 0.0554 | baseline |
+| fixed 200/80 | dense | 4 | 1.0 | 1.0 | 0.875 | 1.0 | 0.5 | 0.0554 | baseline |
+| fixed 200/80 | dense | 5 | 1.0 | 1.0 | 0.875 | 1.0 | 0.5 | 0.0554 | baseline |
+| fixed 200/80 | bm25 | 3 | 1.0 | 1.0 | 0.938 | 1.0 | 0.48 | 0.0936 | baseline |
+| fixed 200/80 | bm25 | 4 | 1.0 | 1.0 | 0.938 | 1.0 | 0.48 | 0.0936 | baseline |
+| fixed 200/80 | bm25 | 5 | 1.0 | 1.0 | 0.938 | 1.0 | 0.48 | 0.0936 | baseline |
 
 ## Extractive generator settings
 
