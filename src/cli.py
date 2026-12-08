@@ -137,6 +137,22 @@ def cmd_evaluate(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_gates(args: argparse.Namespace) -> int:
+    from . import gates
+    from .pipeline import PipelineConfig
+
+    cfg = PipelineConfig.from_dict(
+        json.loads((config.REPORTS_DIR / "decision.json").read_text(encoding="utf-8"))["config"]
+    )
+    index = build_index(None, None, cfg.chunk)
+    cal = gates.study(index, cfg, "calibration")
+    post = gates.study(index, cfg, "questions") if args.post_hoc else None
+    text = gates.to_markdown(cal, post)
+    (config.REPORTS_DIR / "gate_study.md").write_text(text, encoding="utf-8")
+    print(text)
+    return 0
+
+
 def calibration_exists() -> bool:
     return (config.REPORTS_DIR / "decision.json").exists()
 
@@ -169,6 +185,11 @@ def main(argv: list[str] | None = None) -> int:
     ev.add_argument("--cases", choices=["questions", "calibration"], default="questions")
     ev.add_argument("--skip-check", action="store_true", help="skip the frozen-decision regression gate")
     ev.set_defaults(func=cmd_evaluate)
+    gt = sub.add_parser("gates", help="study margin and applicability signals beside the dense threshold")
+    gt.add_argument(
+        "--post-hoc", action="store_true", help="also show the signals on the final questions (information only)"
+    )
+    gt.set_defaults(func=cmd_gates)
     args = parser.parse_args(argv)
     return args.func(args)
 
