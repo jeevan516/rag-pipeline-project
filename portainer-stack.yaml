@@ -1,0 +1,39 @@
+# Northstar RAG as a Portainer stack (Windows, Docker Desktop).
+# Portainer > Stacks > Add stack > name "northstar-rag" > Web editor: paste this file > Deploy.
+#
+# Build the image into the local registry once:
+#   cd C:\Projects\rag-pipeline-project ; docker build -t localhost:5000/northstar-rag:latest . ;
+#   docker push localhost:5000/northstar-rag:latest
+# Optional live model: add GROQ_API_KEY as a stack environment variable (leave empty for the no-key extractive path).
+name: northstar-rag
+
+services:
+  northstar:
+    container_name: northstar-rag
+    image: localhost:5000/northstar-rag:latest
+    restart: unless-stopped
+    # Docker Desktop here has run out of address pools for new compose networks (about 30 stacks), so this single
+    # container uses the default bridge. It needs no other service; remove this line if your Docker can make networks.
+    network_mode: bridge
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    read_only: true
+    tmpfs: [/tmp]
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    environment:
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
+    volumes:
+      - state:/state
+    ports:
+      - "127.0.0.1:8823:8823"
+    healthcheck:  # a cold start loads torch and the embedding model; give a busy Docker VM time
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8823 && printf 'GET /healthz HTTP/1.0\r\nHost: 127.0.0.1\r\n\r\n' >&3 && head -c 12 <&3 | grep -q ' 200'"]
+      interval: 30s
+      timeout: 30s
+      start_period: 300s
+      retries: 5
+    mem_limit: 1536m
+    cpus: 2
+
+volumes:
+  state:

@@ -68,6 +68,36 @@ never cross a heading or cut a paragraph. The index is rebuilt from the Markdown
 
 The `data/` files are unchanged (a test pins their hashes). Disagreements with labels are in the report.
 
+## Web app (127.0.0.1:8823)
+
+```bash
+uv run python -m src serve                 # local, MiniLM, http://127.0.0.1:8823
+docker compose up -d --no-build            # or the container (build once: docker build -t localhost:5000/northstar-rag:latest .)
+```
+
+| Tab | What it shows |
+|---|---|
+| Playground | One question start to finish: input check, retrieved chunks with scores, the evidence gate, the exact prompt the model saw, the cited answer, the citation check, the evidence ledger (each sentence matched to its source chunk) and a "sky of evidence" plot of every chunk's score |
+| Break it | Nine attacks through the real gates (override, zero-width obfuscation, fake role tag, planted instruction in an article, out-of-scope bait, three simulated compromised models, one known gap) |
+| Threshold lab | Drag the evidence line over the 22 labelled questions: covered-but-turned-away versus unsupported-but-let-through, live |
+| Review log | The request log (JSONL) with approve / flag verdicts appended to `reviews.jsonl` |
+| Evaluation | Final metrics for no-key, live v2 and live v1, per-question table |
+| Methods | Chunking comparison, retrieval scoreboard (which method when), symptom, reason, fix |
+| How it works | The four gates, the build, the knowledge base |
+
+Security shape: binds to 127.0.0.1, strict CSP (no inline script or style), security headers, 8 KB body cap, 600
+character questions, per-client rate limits, no API docs, host allow-list, text rendered with `textContent` only.
+Design notes (tokens, contrast, motion, accessibility) are in [DESIGN.md](DESIGN.md). Optional MLflow experiment
+`northstar-rag` (`python -m src track`) logs to a shared server when `MLFLOW_TRACKING_URI` answers, and does nothing otherwise.
+
+## Credits and reuse
+
+Ideas carried over, not code copied wholesale: the decision record with a regression check, the prompt-injection guard
+patterns with Unicode folding, the evidence-phrase boundary check, hybrid retrieval with reciprocal rank fusion and
+citation validation come from the author's rag-lab and Vector-databases-and-rag-pipelines projects and the OWASP LLM
+prompt-injection cheat sheet. New here: the evidence ledger, the gate study (margin and applicability signals), the
+threshold lab, the attack gallery, the reviewer log and the MLflow experiment.
+
 ## Submission questions
 
 Answered in the [evaluation report](reports/evaluation_report.md#answers-to-the-submission-questions).
