@@ -9,3 +9,7 @@ from __future__ import annotations
 
 def log_calibration(record: dict) -> None:
     return None
+
+
+def log_evaluation(result: dict, mode: str) -> None:
+    return None

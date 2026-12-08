@@ -94,12 +94,57 @@ def cmd_ask(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_evaluate(args: argparse.Namespace) -> int:
+    from . import evaluation, reporting
+    from .generation import live_generator_from_env
+    from .pipeline import PipelineConfig, load_pipeline
+
+    decision = config.REPORTS_DIR / "decision.json"
+    if not decision.exists():
+        print("No frozen decision: run `python -m src calibrate` first.", file=sys.stderr)
+        return 1
+    from . import calibration
+
+    ok, problems = calibration.check(default_embedder()) if not args.skip_check else (True, [])
+    if not ok:
+        print("Frozen decision check failed:", *problems, sep="\n  - ", file=sys.stderr)
+        return 1
+    cfg = PipelineConfig.from_dict(json.loads(decision.read_text(encoding="utf-8"))["config"])
+    index = build_index(None, None, cfg.chunk)
+    live = live_generator_from_env() if args.live else None
+    pipe = load_pipeline(index, live_generator=live)
+    cases = evaluation.load_cases(args.cases)
+    if args.cases == "calibration":  # development check only: prints, writes no report files
+        result = evaluation.run_evaluation(pipe, cases, live=bool(args.live))
+        for r in result["rows"]:
+            print(r["id"], r["status"], r["cited"], "|", (r["raw_answer"] or "")[:200].replace(chr(10), " "))
+        print(json.dumps(result["metrics"], indent=2))
+        return 0
+    if args.live:
+        if live is None:
+            print("--live needs GROQ_API_KEY in .env", file=sys.stderr)
+            return 1
+        result = evaluation.run_evaluation(pipe, cases, live=True)
+        (config.REPORTS_DIR / "eval_live.json").write_text(json.dumps(result, indent=2), encoding="utf-8")
+    else:
+        result = evaluation.run_evaluation(pipe, cases)
+        (config.REPORTS_DIR / "eval_extractive.json").write_text(json.dumps(result, indent=2), encoding="utf-8")
+    (config.REPORTS_DIR / "evaluation_report.md").write_text(reporting.render(), encoding="utf-8")
+    from .tracking import log_evaluation
+
+    log_evaluation(result, "live" if args.live else "extractive")
+    print(json.dumps(result["metrics"], indent=2))
+    return 0
+
+
 def calibration_exists() -> bool:
     return (config.REPORTS_DIR / "decision.json").exists()
 
 
 def main(argv: list[str] | None = None) -> int:
     config.load_env()
+    for stream in (sys.stdout, sys.stderr):
+        stream.reconfigure(encoding="utf-8", errors="replace")
     parser = argparse.ArgumentParser(prog="python -m src", description="Northstar support RAG")
     sub = parser.add_subparsers(dest="command", required=True)
     rebuild = sub.add_parser("rebuild", help="rebuild the vector index from data/knowledge_base")
@@ -119,6 +164,11 @@ def main(argv: list[str] | None = None) -> int:
     ask.add_argument("--live", action="store_true", help="use Groq when GROQ_API_KEY is set")
     ask.add_argument("--hash-embedder", action="store_true", help=argparse.SUPPRESS)
     ask.set_defaults(func=cmd_ask)
+    ev = sub.add_parser("evaluate", help="run every questions.json case and write reports/evaluation_report.md")
+    ev.add_argument("--live", action="store_true", help="run the live Groq generator instead of the extractive one")
+    ev.add_argument("--cases", choices=["questions", "calibration"], default="questions")
+    ev.add_argument("--skip-check", action="store_true", help="skip the frozen-decision regression gate")
+    ev.set_defaults(func=cmd_evaluate)
     args = parser.parse_args(argv)
     return args.func(args)
 

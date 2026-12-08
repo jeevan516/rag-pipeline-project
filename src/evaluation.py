@@ -21,7 +21,6 @@ import json
 from pathlib import Path
 
 from .config import EVAL_DIR
-from .retrieval import Hit
 
 
 def load_cases(name: str) -> list[dict]:
@@ -34,18 +33,23 @@ def file_sha256(path: Path) -> str:
     return hashlib.sha256(path.read_bytes().replace(b"\r\n", b"\n")).hexdigest()
 
 
-def recall_at_k(hits: list[Hit], expected: list[str]) -> float:
-    retrieved = {h.chunk.document_id for h in hits}
+def _ids(hits: list) -> list[str]:
+    """Document ids in rank order, from Hit objects or plain ids."""
+    return [h if isinstance(h, str) else h.chunk.document_id for h in hits]
+
+
+def recall_at_k(hits: list, expected: list[str]) -> float:
+    retrieved = set(_ids(hits))
     return sum(d in retrieved for d in expected) / len(expected)
 
 
-def hit_at_k(hits: list[Hit], expected: list[str]) -> float:
-    return float(any(h.chunk.document_id in expected for h in hits))
+def hit_at_k(hits: list, expected: list[str]) -> float:
+    return float(any(d in expected for d in _ids(hits)))
 
 
-def reciprocal_rank(hits: list[Hit], expected: list[str]) -> float:
-    for rank, h in enumerate(hits, start=1):
-        if h.chunk.document_id in expected:
+def reciprocal_rank(hits: list, expected: list[str]) -> float:
+    for rank, doc in enumerate(_ids(hits), start=1):
+        if doc in expected:
             return 1.0 / rank
     return 0.0
 
@@ -67,3 +71,82 @@ def correct_decision(status: str, should_abstain: bool) -> bool:
 
 def mean(values: list[float]) -> float | None:
     return sum(values) / len(values) if values else None
+
+
+# ---- running a question set through the pipeline -------------------------------------------------------------
+def evaluate_case(pipeline, case: dict, live: bool = False) -> dict:
+    """Run one case through the SAME pipeline the app uses and score it."""
+    result = pipeline.answer(case["question"], live=live)
+    expected = case["expected_sources"]
+    supported = not case["should_abstain"]
+    raw_hits = [h["document_id"] for h in result.hits]  # rank order of the raw top-k, before the safety filter
+    cited = result.cited_ids
+    row = {
+        "id": case["id"],
+        "question": case["question"],
+        "expected_sources": expected,
+        "should_abstain": case["should_abstain"],
+        "status": result.status,
+        "reason": result.reason,
+        "retrieved": [
+            {"chunk_id": h["chunk_id"], "score": h["dense_score"], "removed": h["removed"]} for h in result.hits
+        ],
+        "gate_top_score": result.gate["top_score"],
+        "answer": result.answer,
+        "raw_answer": result.raw_answer,
+        "cited": cited,
+        "safety_events": [e["chunk_id"] for e in result.safety_events],
+        "correct_decision": correct_decision(result.status, case["should_abstain"]),
+        "generation_mode": result.generation_mode,
+        "model": result.model,
+        "latency_ms": result.latency_ms,
+    }
+    if supported:
+        row["recall"] = recall_at_k(raw_hits, expected)
+        row["hit"] = hit_at_k(raw_hits, expected)
+        row["rr"] = reciprocal_rank(raw_hits, expected)
+        answered = result.status == "answered"
+        row["relevance"] = answer_relevance(result.answer, case["required_terms"]) if answered else 0.0
+        row["missing_terms"] = (
+            [t for t in case["required_terms"] if _norm(t) not in _norm(result.answer)]
+            if answered
+            else list(case["required_terms"])
+        )
+        row["citations_correct"] = answered and any(c in expected for c in cited)
+        row["citation_precision"] = (sum(c in expected for c in cited) / len(cited)) if answered and cited else 0.0
+    if result.status == "answered":
+        row["sentences"] = result.sentences
+        row["literal_supported"] = result.literal_supported
+    return row
+
+
+def aggregate(rows: list[dict]) -> dict:
+    sup = [r for r in rows if not r["should_abstain"]]
+    answered = [r for r in rows if r["status"] == "answered"]
+    literal_pool = [r for r in answered if r["generation_mode"].startswith("extractive")]
+    return {
+        "n": len(rows),
+        "supported": len(sup),
+        "unsupported": len(rows) - len(sup),
+        "recall@k": mean([r["recall"] for r in sup]),
+        "hit_rate@k": mean([r["hit"] for r in sup]),
+        "mrr@k": mean([r["rr"] for r in sup]),
+        "answer_relevance": mean([r["relevance"] for r in sup]),
+        "citation_correctness": mean([float(r["citations_correct"]) for r in sup]),
+        "citation_precision": mean([r["citation_precision"] for r in sup]),
+        "faithfulness_literal": (
+            sum(r["literal_supported"] for r in literal_pool) / sum(r["sentences"] for r in literal_pool)
+            if literal_pool and len(literal_pool) == len(answered)
+            else None
+        ),
+        "decision_accuracy": mean([float(r["correct_decision"]) for r in rows]),
+        "false_answers": sum(1 for r in rows if r["should_abstain"] and r["status"] == "answered"),
+        "false_abstentions": sum(1 for r in sup if r["status"] == "insufficient_evidence"),
+        "citation_failures": sum(1 for r in rows if r["status"] == "citation_failed"),
+        "mean_latency_ms": mean([r["latency_ms"] for r in rows]),
+    }
+
+
+def run_evaluation(pipeline, cases: list[dict], live: bool = False) -> dict:
+    rows = [evaluate_case(pipeline, c, live) for c in cases]
+    return {"rows": rows, "metrics": aggregate(rows)}
