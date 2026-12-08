@@ -127,3 +127,13 @@ def test_review_rejects_unknown_request_verdict_and_reason(client):
     assert client.post("/api/review", json={"request_id": rid, "verdict": "love"}).status_code == 422
     assert client.post("/api/review", json={"request_id": rid, "verdict": "flag", "reason": "x"}).status_code == 422
     assert client.post("/api/review", json={"request_id": "../../etc/pw", "verdict": "flag"}).status_code == 404
+
+
+def test_symptom_table_comes_from_the_report(client):
+    rows = client.get("/api/symptoms").json()
+    assert len(rows) >= 5 and all(set(r) == {"symptom", "reason", "fix"} for r in rows)
+    assert any("q07" in r["symptom"] for r in rows)
+
+
+def test_symptom_text_has_no_markdown_backticks(client):
+    assert all("`" not in str(r) for r in client.get("/api/symptoms").json())

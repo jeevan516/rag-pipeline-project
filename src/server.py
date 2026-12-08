@@ -29,6 +29,7 @@ from .explorer import perfect_range, question_scores
 from .generation import PROMPT_VERSION, live_generator_from_env
 from .ingestion import build_chunks, load_documents, summarise
 from .pipeline import Pipeline, PipelineConfig, load_pipeline
+from .reporting_tables import parse_symptoms
 from .retrieval import Index
 from .review import REASONS, REQUEST_ID, VERDICTS, add_review, joined, request_exists
 from .samples import SAMPLES
@@ -264,6 +265,10 @@ def create_app(state: State | None = None) -> FastAPI:
         if not REQUEST_ID.match(body.request_id) or not request_exists(s.state_dir / "requests.jsonl", body.request_id):
             raise HTTPException(404, "no such request")
         return add_review(s.state_dir / "reviews.jsonl", body.request_id, body.verdict, body.reason, body.note)
+
+    @app.get("/api/symptoms")
+    def symptoms() -> list[dict]:
+        return parse_symptoms(config.REPORTS_DIR / "evaluation_report.md")
 
     @app.get("/api/evaluation")
     def evaluation() -> dict:
