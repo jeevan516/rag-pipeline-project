@@ -30,6 +30,7 @@ from .generation import PROMPT_VERSION, live_generator_from_env
 from .ingestion import build_chunks, load_documents, summarise
 from .pipeline import Pipeline, PipelineConfig, load_pipeline
 from .retrieval import Index
+from .review import REASONS, REQUEST_ID, VERDICTS, add_review, joined, request_exists
 from .samples import SAMPLES
 
 MAX_BODY = 8 * 1024
@@ -76,6 +77,13 @@ class AskRequest(BaseModel):
     section: str | None = Field(default=None, max_length=80)
 
 
+class ReviewRequest(BaseModel):
+    request_id: str = Field(min_length=12, max_length=12)
+    verdict: str = Field(max_length=10)
+    reason: str | None = Field(default=None, max_length=40)
+    note: str = Field(default="", max_length=200)
+
+
 class State:
     """Everything built once at start-up and shared by the request handlers."""
 
@@ -86,6 +94,7 @@ class State:
         self.live_limiter = RateLimiter(int(os.environ.get("LIVE_RATE_PER_MIN", "10")))
         self.started = time.time()
         self.scores: list[dict] | None = None
+        self.review_limiter = RateLimiter(int(os.environ.get("REVIEW_RATE_PER_MIN", "30")))
         self.attack_limiter = RateLimiter(int(os.environ.get("ATTACK_RATE_PER_MIN", "6")))
 
 
@@ -238,6 +247,23 @@ def create_app(state: State | None = None) -> FastAPI:
         if not s.attack_limiter.allow(client):
             raise HTTPException(429, "Too many attack runs; wait a minute.")
         return [run_attack(s.pipeline, a) for a in ATTACKS]
+
+    @app.get("/api/requests")
+    def requests_log() -> dict:
+        s = get_state()
+        return joined(s.state_dir / "requests.jsonl", s.state_dir / "reviews.jsonl")
+
+    @app.post("/api/review")
+    def review(body: ReviewRequest, request: Request) -> dict:
+        s = get_state()
+        client = request.client.host if request.client else "unknown"
+        if not s.review_limiter.allow(client):
+            raise HTTPException(429, "Too many reviews; wait a minute.")
+        if body.verdict not in VERDICTS or (body.reason is not None and body.reason not in REASONS):
+            raise HTTPException(422, "unknown verdict or reason")
+        if not REQUEST_ID.match(body.request_id) or not request_exists(s.state_dir / "requests.jsonl", body.request_id):
+            raise HTTPException(404, "no such request")
+        return add_review(s.state_dir / "reviews.jsonl", body.request_id, body.verdict, body.reason, body.note)
 
     @app.get("/api/evaluation")
     def evaluation() -> dict:

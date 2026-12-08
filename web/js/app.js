@@ -5,6 +5,7 @@ const VIEWS = [
   { id: "playground", label: "Playground", load: () => import("./playground.js") },
   { id: "break", label: "Break it", load: () => import("./attacks.js") },
   { id: "lab", label: "Threshold lab", load: () => import("./lab.js") },
+  { id: "review", label: "Review log", load: () => import("./review.js") },
   { id: "evaluation", label: "Evaluation", load: () => import("./evaluation.js") },
   { id: "about", label: "How it works", load: () => import("./about.js") },
 ];

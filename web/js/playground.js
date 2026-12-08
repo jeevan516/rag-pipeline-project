@@ -1,3 +1,4 @@
+import { reviewControls } from "./review.js";
 import { api } from "./api.js";
 import { badge, clear, f2, f3, h, s, scanner, skeleton, statusBadge, withCitations } from "./ui.js";
 
@@ -153,7 +154,8 @@ export function mount(root, ctx) {
       });
       out.push(h("div", { class: "stack" }, h("h3", {}, "Evidence ledger"), h("p", { class: "small muted" }, "Each sentence is matched to the chunk it relies on. Open one to see the highlighted words in the source. “Needs a human check” is a triage flag, not a verdict."), h("ul", { class: "ledger" }, items)));
     }
-    return h("div", { class: "stack" }, out);
+    out.push(reviewControls(r.request_id));
+    return h("div", { class: "stack" }, out.filter(Boolean));
   }
 
   function fillSource(panel, entry, hit) {
