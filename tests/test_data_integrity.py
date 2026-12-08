@@ -10,11 +10,10 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 
+
 def _normalised(path: Path) -> bytes:
     """Line endings differ between Windows checkouts and Linux CI; compare LF-normalised bytes."""
-    return path.read_bytes().replace(b"
-", b"
-")
+    return path.read_bytes().replace(bytes([13, 10]), bytes([10]))
 
 
 EXPECTED = {
