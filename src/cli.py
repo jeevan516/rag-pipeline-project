@@ -47,6 +47,57 @@ def cmd_boundary(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_calibrate(args: argparse.Namespace) -> int:
+    from . import calibration
+
+    embedder = default_embedder()
+    if args.check:
+        ok, problems = calibration.check(embedder)
+        print("calibration check: " + ("OK" if ok else "FAILED"))
+        for p in problems:
+            print("  -", p)
+        return 0 if ok else 1
+    if calibration_exists() and not args.refreeze:
+        print("reports/decision.json already exists: the choice is frozen. Use --check, or --refreeze to replace it.")
+        return 1
+    record = calibration.run_calibration(embedder, HashEmbedder())
+    calibration.save(record)
+    from .tracking import log_calibration
+
+    log_calibration(record)
+    print((config.REPORTS_DIR / "calibration.md").read_text(encoding="utf-8"))
+    return 0
+
+
+def cmd_ask(args: argparse.Namespace) -> int:
+    from .generation import live_generator_from_env
+    from .pipeline import PipelineConfig, load_pipeline
+
+    decision = config.REPORTS_DIR / "decision.json"
+    chunk_cfg = (
+        PipelineConfig.from_dict(json.loads(decision.read_text())["config"]).chunk
+        if decision.exists()
+        else ChunkConfig()
+    )
+    index = build_index(HashEmbedder() if args.hash_embedder else None, config.vector_storage_path(), chunk_cfg)
+    live = live_generator_from_env() if args.live else None
+    if args.live and live is None:
+        print("GROQ_API_KEY is not set: using the deterministic extractive path.", file=sys.stderr)
+    pipe = load_pipeline(index, live_generator=live, log_path=STORAGE_DIR / "requests.jsonl")
+    result = pipe.answer(args.question, live=bool(live))
+    print(f"status:  {result.status}" + (f" ({result.reason})" if result.reason else ""))
+    print(f"mode:    {result.generation_mode}   latency {result.latency_ms} ms")
+    for h in result.hits:
+        flag = "REMOVED (instruction)" if h["removed"] else ("evidence" if h["accepted"] else "below threshold")
+        print(f"  #{h['rank']} {h['chunk_id']:28s} cosine {h['dense_score']:.3f}  {flag}")
+    print(f"answer:  {result.answer}")
+    return 0
+
+
+def calibration_exists() -> bool:
+    return (config.REPORTS_DIR / "decision.json").exists()
+
+
 def main(argv: list[str] | None = None) -> int:
     config.load_env()
     parser = argparse.ArgumentParser(prog="python -m src", description="Northstar support RAG")
@@ -59,6 +110,15 @@ def main(argv: list[str] | None = None) -> int:
         "boundary", help="evidence-phrase boundary check of the chunking strategies (calibration set)"
     )
     boundary.set_defaults(func=cmd_boundary)
+    cal = sub.add_parser("calibrate", help="choose retrieval + abstention settings on calibration.json and freeze them")
+    cal.add_argument("--check", action="store_true", help="regression gate: re-score the frozen choice")
+    cal.add_argument("--refreeze", action="store_true", help="replace an existing frozen decision")
+    cal.set_defaults(func=cmd_calibrate)
+    ask = sub.add_parser("ask", help="ask one question and show every gate")
+    ask.add_argument("question")
+    ask.add_argument("--live", action="store_true", help="use Groq when GROQ_API_KEY is set")
+    ask.add_argument("--hash-embedder", action="store_true", help=argparse.SUPPRESS)
+    ask.set_defaults(func=cmd_ask)
     args = parser.parse_args(argv)
     return args.func(args)
 
