@@ -100,3 +100,30 @@ def test_attack_gallery_runs_and_reports_the_known_gap(client):
     by_id = {r["id"]: r for r in ran}
     assert by_id["a01"]["caught_by"] == 1 and by_id["a07"]["caught_by"] == 4
     assert by_id["a09"]["known_gap"] and by_id["a09"]["caught_by"] != 1
+
+
+def test_review_flow_appends_jsonl_and_latest_verdict_wins(client, tmp_path):
+    r = client.post("/api/ask", json={"question": "What must I provide for a duplicate payment refund?"}).json()
+    rid = r["request_id"]
+    assert len(rid) == 12
+    ok = client.post("/api/review", json={"request_id": rid, "verdict": "approve"})
+    assert ok.status_code == 200
+    flag = client.post(
+        "/api/review",
+        json={"request_id": rid, "verdict": "flag", "reason": "wrong_answer", "note": "  too   vague "},
+    )
+    assert flag.json()["note"] == "too vague"
+    log = client.get("/api/requests").json()
+    assert log["counts"] == {"approve": 0, "flag": 1} and log["requests"][0]["review"]["reason"] == "wrong_answer"
+    lines = (tmp_path / "reviews.jsonl").read_text(encoding="utf-8").splitlines()
+    assert len(lines) == 2  # nothing is edited in place
+
+
+def test_review_rejects_unknown_request_verdict_and_reason(client):
+    assert client.post("/api/review", json={"request_id": "0" * 12, "verdict": "approve"}).status_code == 404
+    rid = client.post("/api/ask", json={"question": "What must I provide for a duplicate payment refund?"}).json()[
+        "request_id"
+    ]
+    assert client.post("/api/review", json={"request_id": rid, "verdict": "love"}).status_code == 422
+    assert client.post("/api/review", json={"request_id": rid, "verdict": "flag", "reason": "x"}).status_code == 422
+    assert client.post("/api/review", json={"request_id": "../../etc/pw", "verdict": "flag"}).status_code == 404

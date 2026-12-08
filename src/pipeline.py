@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import json
 import time
+import uuid
 from dataclasses import asdict, dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
@@ -71,6 +72,7 @@ class Answer:
     model: str = "none"
     latency_ms: float = 0.0
     raw_answer: str | None = None
+    request_id: str = ""
 
     @property
     def cited_ids(self) -> list[str]:
@@ -174,9 +176,11 @@ class Pipeline:
 
     def _finish(self, result: Answer, started: float, document_ids, section) -> Answer:
         result.latency_ms = round((time.perf_counter() - started) * 1000, 1)
+        result.request_id = uuid.uuid4().hex[:12]
         if self.log_path:
             self.log_path.parent.mkdir(parents=True, exist_ok=True)
             line = {
+                "request_id": result.request_id,
                 "ts": datetime.now(UTC).isoformat(timespec="seconds"),
                 "question": result.question[:600],
                 "status": result.status,
