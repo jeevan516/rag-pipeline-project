@@ -1,0 +1,35 @@
+# Local stack:  docker compose up -d --build   ->  http://127.0.0.1:8823
+# No key needed (extractive answers). For the optional live model put GROQ_API_KEY in .env (never committed).
+name: northstar-rag
+
+services:
+  northstar:
+    container_name: northstar-rag
+    build: .
+    image: localhost:5000/northstar-rag:latest
+    restart: unless-stopped
+    # Docker Desktop here has run out of address pools for new compose networks (about 30 stacks), so this single
+    # container uses the default bridge. It needs no other service; remove this line if your Docker can make networks.
+    network_mode: bridge
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    read_only: true
+    tmpfs: [/tmp]
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    environment:
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
+    volumes:
+      - state:/state  # request log and reviewer verdicts (JSONL)
+    ports:
+      - "127.0.0.1:8823:8823"
+    healthcheck:  # a cold start loads torch and the embedding model; give a busy Docker VM time
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8823 && printf 'GET /healthz HTTP/1.0\r\nHost: 127.0.0.1\r\n\r\n' >&3 && head -c 12 <&3 | grep -q ' 200'"]
+      interval: 30s
+      timeout: 30s
+      start_period: 300s
+      retries: 5
+    mem_limit: 1536m  # MiniLM + torch on CPU: about 800 MB resident
+    cpus: 2
+
+volumes:
+  state:

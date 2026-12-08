@@ -1,0 +1,17 @@
+.git
+.github
+.venv
+.env
+.env.*
+__pycache__
+*.pyc
+.pytest_cache
+.ruff_cache
+storage
+shots
+solution
+tests
+presentation
+docs
+*.md
+!README.md
