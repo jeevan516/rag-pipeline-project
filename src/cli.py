@@ -160,6 +160,13 @@ def cmd_track(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_serve(args: argparse.Namespace) -> int:
+    from .server import run
+
+    run()
+    return 0
+
+
 def calibration_exists() -> bool:
     return (config.REPORTS_DIR / "decision.json").exists()
 
@@ -202,6 +209,8 @@ def main(argv: list[str] | None = None) -> int:
     )
     tr.add_argument("--only", choices=["calibration", "extractive", "live"])
     tr.set_defaults(func=cmd_track)
+    sv = sub.add_parser("serve", help="start the web app on 127.0.0.1:8823 (HOST and PORT override)")
+    sv.set_defaults(func=cmd_serve)
     args = parser.parse_args(argv)
     return args.func(args)
 
