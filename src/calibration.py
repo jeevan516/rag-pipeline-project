@@ -120,6 +120,8 @@ class Candidate:
             "threshold": self.threshold,
             "gap": self.gap,
             "separable": self.separable,
+            "probe_mrr@5": round(self.probe_mrr, 3),
+            "eligible": self.eligible,
         }
 
 
@@ -313,12 +315,13 @@ def to_markdown(rec: dict) -> str:
         "",
         "## Retrieval candidates (calibration set)",
         "",
-        "| Chunking | Mode | k | recall@k | MRR@k | Best accuracy | Threshold | Gap |",
-        "|---|---|---:|---:|---:|---:|---:|---:|",
+        "| Chunking | Mode | k | recall@k | MRR@k | Probe MRR@5 | Best accuracy | Threshold | Gap | Eligible |",
+        "|---|---|---:|---:|---:|---:|---:|---:|---:|---|",
     ]
     for c in ev["retrieval_candidates"]:
         lines.append(
-            f"| {c['strategy']} | {c['mode']} | {c['k']} | {c['recall@k']} | {c['mrr@k']} | {c['best_accuracy']} | {c['threshold']} | {c['gap']} |"
+            f"| {c['strategy']} | {c['mode']} | {c['k']} | {c['recall@k']} | {c['mrr@k']} | {c['probe_mrr@5']} | "
+            f"{c['best_accuracy']} | {c['threshold']} | {c['gap']} | {'yes' if c['eligible'] else 'baseline'} |"
         )
     lines += [
         "",

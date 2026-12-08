@@ -23,7 +23,7 @@
   },
   "calibration_sha256": "d7fae5b169f3bb1b10ac42952e9fe6832f0ed542d91aa3049b63685e3cf87366",
   "questions_sha256_at_freeze": "6804651ab03693043ba5d000e1ae21d778c8d9994db9930d0fecbd4fb2b56770",
-  "note": "questions.json is hashed to prove it was not edited; it was not scored while choosing these settings.",
+  "note": "questions.json is hashed to prove it was not edited; it was not scored while choosing these settings. The evidence block was regenerated once, after the final evaluation, only to add per-candidate fields (probe MRR, eligibility); the chosen config is identical.",
   "evidence": {
     "winner": {
       "strategy": "recursive 450",
@@ -35,7 +35,9 @@
       "best_accuracy": 1.0,
       "threshold": 0.47,
       "gap": 0.0543,
-      "separable": true
+      "separable": true,
+      "probe_mrr@5": 0.854,
+      "eligible": true
     },
     "weakest_supported_top_score": 0.49557051241597727,
     "strongest_unsupported_top_score": 0.44127422810522754,
@@ -476,7 +478,9 @@
         "best_accuracy": 1.0,
         "threshold": 0.47,
         "gap": 0.0543,
-        "separable": true
+        "separable": true,
+        "probe_mrr@5": 0.854,
+        "eligible": true
       },
       {
         "strategy": "recursive 450",
@@ -488,7 +492,9 @@
         "best_accuracy": 1.0,
         "threshold": 0.47,
         "gap": 0.0543,
-        "separable": true
+        "separable": true,
+        "probe_mrr@5": 0.854,
+        "eligible": true
       },
       {
         "strategy": "recursive 450",
@@ -500,7 +506,9 @@
         "best_accuracy": 1.0,
         "threshold": 0.47,
         "gap": 0.0543,
-        "separable": true
+        "separable": true,
+        "probe_mrr@5": 0.854,
+        "eligible": true
       },
       {
         "strategy": "recursive 450",
@@ -512,7 +520,9 @@
         "best_accuracy": 1.0,
         "threshold": 0.47,
         "gap": 0.0543,
-        "separable": true
+        "separable": true,
+        "probe_mrr@5": 0.688,
+        "eligible": true
       },
       {
         "strategy": "recursive 450",
@@ -524,7 +534,9 @@
         "best_accuracy": 1.0,
         "threshold": 0.47,
         "gap": 0.0543,
-        "separable": true
+        "separable": true,
+        "probe_mrr@5": 0.688,
+        "eligible": true
       },
       {
         "strategy": "recursive 450",
@@ -536,7 +548,9 @@
         "best_accuracy": 1.0,
         "threshold": 0.47,
         "gap": 0.0543,
-        "separable": true
+        "separable": true,
+        "probe_mrr@5": 0.688,
+        "eligible": true
       },
       {
         "strategy": "recursive 450",
@@ -548,7 +562,9 @@
         "best_accuracy": 1.0,
         "threshold": 0.47,
         "gap": 0.0543,
-        "separable": true
+        "separable": true,
+        "probe_mrr@5": 0.938,
+        "eligible": true
       },
       {
         "strategy": "recursive 450",
@@ -560,7 +576,9 @@
         "best_accuracy": 1.0,
         "threshold": 0.47,
         "gap": 0.0543,
-        "separable": true
+        "separable": true,
+        "probe_mrr@5": 0.938,
+        "eligible": true
       },
       {
         "strategy": "recursive 450",
@@ -572,7 +590,9 @@
         "best_accuracy": 1.0,
         "threshold": 0.47,
         "gap": 0.0543,
-        "separable": true
+        "separable": true,
+        "probe_mrr@5": 0.938,
+        "eligible": true
       },
       {
         "strategy": "recursive 250",
@@ -584,7 +604,9 @@
         "best_accuracy": 1.0,
         "threshold": 0.47,
         "gap": 0.0543,
-        "separable": true
+        "separable": true,
+        "probe_mrr@5": 0.938,
+        "eligible": true
       },
       {
         "strategy": "recursive 250",
@@ -596,7 +618,9 @@
         "best_accuracy": 1.0,
         "threshold": 0.47,
         "gap": 0.0543,
-        "separable": true
+        "separable": true,
+        "probe_mrr@5": 0.938,
+        "eligible": true
       },
       {
         "strategy": "recursive 250",
@@ -608,7 +632,9 @@
         "best_accuracy": 1.0,
         "threshold": 0.47,
         "gap": 0.0543,
-        "separable": true
+        "separable": true,
+        "probe_mrr@5": 0.938,
+        "eligible": true
       },
       {
         "strategy": "recursive 250",
@@ -620,7 +646,9 @@
         "best_accuracy": 1.0,
         "threshold": 0.47,
         "gap": 0.0543,
-        "separable": true
+        "separable": true,
+        "probe_mrr@5": 0.875,
+        "eligible": true
       },
       {
         "strategy": "recursive 250",
@@ -632,7 +660,9 @@
         "best_accuracy": 1.0,
         "threshold": 0.47,
         "gap": 0.0543,
-        "separable": true
+        "separable": true,
+        "probe_mrr@5": 0.875,
+        "eligible": true
       },
       {
         "strategy": "recursive 250",
@@ -644,7 +674,9 @@
         "best_accuracy": 1.0,
         "threshold": 0.47,
         "gap": 0.0543,
-        "separable": true
+        "separable": true,
+        "probe_mrr@5": 0.875,
+        "eligible": true
       },
       {
         "strategy": "recursive 250",
@@ -656,7 +688,9 @@
         "best_accuracy": 1.0,
         "threshold": 0.47,
         "gap": 0.0543,
-        "separable": true
+        "separable": true,
+        "probe_mrr@5": 0.917,
+        "eligible": true
       },
       {
         "strategy": "recursive 250",
@@ -668,7 +702,9 @@
         "best_accuracy": 1.0,
         "threshold": 0.47,
         "gap": 0.0543,
-        "separable": true
+        "separable": true,
+        "probe_mrr@5": 0.917,
+        "eligible": true
       },
       {
         "strategy": "recursive 250",
@@ -680,7 +716,9 @@
         "best_accuracy": 1.0,
         "threshold": 0.47,
         "gap": 0.0543,
-        "separable": true
+        "separable": true,
+        "probe_mrr@5": 0.917,
+        "eligible": true
       },
       {
         "strategy": "whole document",
@@ -692,7 +730,9 @@
         "best_accuracy": 1.0,
         "threshold": 0.43,
         "gap": 0.0711,
-        "separable": true
+        "separable": true,
+        "probe_mrr@5": 0.938,
+        "eligible": false
       },
       {
         "strategy": "whole document",
@@ -704,7 +744,9 @@
         "best_accuracy": 1.0,
         "threshold": 0.43,
         "gap": 0.0711,
-        "separable": true
+        "separable": true,
+        "probe_mrr@5": 0.938,
+        "eligible": false
       },
       {
         "strategy": "whole document",
@@ -716,7 +758,9 @@
         "best_accuracy": 1.0,
         "threshold": 0.43,
         "gap": 0.0711,
-        "separable": true
+        "separable": true,
+        "probe_mrr@5": 0.938,
+        "eligible": false
       },
       {
         "strategy": "whole document",
@@ -728,7 +772,9 @@
         "best_accuracy": 1.0,
         "threshold": 0.43,
         "gap": 0.0711,
-        "separable": true
+        "separable": true,
+        "probe_mrr@5": 0.9,
+        "eligible": false
       },
       {
         "strategy": "whole document",
@@ -740,7 +786,9 @@
         "best_accuracy": 1.0,
         "threshold": 0.43,
         "gap": 0.0711,
-        "separable": true
+        "separable": true,
+        "probe_mrr@5": 0.9,
+        "eligible": false
       },
       {
         "strategy": "whole document",
@@ -752,7 +800,9 @@
         "best_accuracy": 1.0,
         "threshold": 0.43,
         "gap": 0.0711,
-        "separable": true
+        "separable": true,
+        "probe_mrr@5": 0.9,
+        "eligible": false
       },
       {
         "strategy": "whole document",
@@ -764,7 +814,9 @@
         "best_accuracy": 1.0,
         "threshold": 0.36,
         "gap": 0.2028,
-        "separable": true
+        "separable": true,
+        "probe_mrr@5": 0.938,
+        "eligible": false
       },
       {
         "strategy": "whole document",
@@ -776,7 +828,9 @@
         "best_accuracy": 1.0,
         "threshold": 0.43,
         "gap": 0.0711,
-        "separable": true
+        "separable": true,
+        "probe_mrr@5": 0.938,
+        "eligible": false
       },
       {
         "strategy": "whole document",
@@ -788,7 +842,9 @@
         "best_accuracy": 1.0,
         "threshold": 0.43,
         "gap": 0.0711,
-        "separable": true
+        "separable": true,
+        "probe_mrr@5": 0.938,
+        "eligible": false
       },
       {
         "strategy": "fixed 200/80",
@@ -800,7 +856,9 @@
         "best_accuracy": 1.0,
         "threshold": 0.5,
         "gap": 0.0554,
-        "separable": true
+        "separable": true,
+        "probe_mrr@5": 0.938,
+        "eligible": false
       },
       {
         "strategy": "fixed 200/80",
@@ -812,7 +870,9 @@
         "best_accuracy": 1.0,
         "threshold": 0.5,
         "gap": 0.0554,
-        "separable": true
+        "separable": true,
+        "probe_mrr@5": 0.938,
+        "eligible": false
       },
       {
         "strategy": "fixed 200/80",
@@ -824,7 +884,9 @@
         "best_accuracy": 1.0,
         "threshold": 0.5,
         "gap": 0.0554,
-        "separable": true
+        "separable": true,
+        "probe_mrr@5": 0.938,
+        "eligible": false
       },
       {
         "strategy": "fixed 200/80",
@@ -836,7 +898,9 @@
         "best_accuracy": 1.0,
         "threshold": 0.5,
         "gap": 0.0554,
-        "separable": true
+        "separable": true,
+        "probe_mrr@5": 0.875,
+        "eligible": false
       },
       {
         "strategy": "fixed 200/80",
@@ -848,7 +912,9 @@
         "best_accuracy": 1.0,
         "threshold": 0.5,
         "gap": 0.0554,
-        "separable": true
+        "separable": true,
+        "probe_mrr@5": 0.875,
+        "eligible": false
       },
       {
         "strategy": "fixed 200/80",
@@ -860,7 +926,9 @@
         "best_accuracy": 1.0,
         "threshold": 0.5,
         "gap": 0.0554,
-        "separable": true
+        "separable": true,
+        "probe_mrr@5": 0.875,
+        "eligible": false
       },
       {
         "strategy": "fixed 200/80",
@@ -872,7 +940,9 @@
         "best_accuracy": 1.0,
         "threshold": 0.48,
         "gap": 0.0936,
-        "separable": true
+        "separable": true,
+        "probe_mrr@5": 0.938,
+        "eligible": false
       },
       {
         "strategy": "fixed 200/80",
@@ -884,7 +954,9 @@
         "best_accuracy": 1.0,
         "threshold": 0.48,
         "gap": 0.0936,
-        "separable": true
+        "separable": true,
+        "probe_mrr@5": 0.938,
+        "eligible": false
       },
       {
         "strategy": "fixed 200/80",
@@ -896,7 +968,9 @@
         "best_accuracy": 1.0,
         "threshold": 0.48,
         "gap": 0.0936,
-        "separable": true
+        "separable": true,
+        "probe_mrr@5": 0.938,
+        "eligible": false
       }
     ],
     "generation_candidates": [
@@ -1055,5 +1129,6 @@
         }
       }
     ]
-  }
+  },
+  "evidence_regenerated_at": "2026-12-08T13:58:06Z"
 }

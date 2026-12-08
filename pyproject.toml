@@ -15,10 +15,6 @@ dependencies = [
     "uvicorn>=0.32",
 ]
 
-[project.optional-dependencies]
-# Optional experiment tracking; the helper is a no-op when MLFLOW_TRACKING_URI is unset or unreachable.
-mlflow = ["mlflow-skinny>=3.0"]
-
 [dependency-groups]
 dev = [
     "ipykernel>=7.3.0",

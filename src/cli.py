@@ -153,6 +153,13 @@ def cmd_gates(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_track(args: argparse.Namespace) -> int:
+    from .tracking import log_all_stored
+
+    print(json.dumps(log_all_stored(only=args.only), indent=2))
+    return 0
+
+
 def calibration_exists() -> bool:
     return (config.REPORTS_DIR / "decision.json").exists()
 
@@ -190,6 +197,11 @@ def main(argv: list[str] | None = None) -> int:
         "--post-hoc", action="store_true", help="also show the signals on the final questions (information only)"
     )
     gt.set_defaults(func=cmd_gates)
+    tr = sub.add_parser(
+        "track", help="log the stored calibration and evaluation results to MLflow (no-op when unreachable)"
+    )
+    tr.add_argument("--only", choices=["calibration", "extractive", "live"])
+    tr.set_defaults(func=cmd_track)
     args = parser.parse_args(argv)
     return args.func(args)
 
