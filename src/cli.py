@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+from pathlib import Path
 
 from . import config
 from .config import STORAGE_DIR, ChunkConfig
@@ -76,6 +77,13 @@ def cmd_calibrate(args: argparse.Namespace) -> int:
     return 0
 
 
+def _entailer(live):
+    """The entailment check only matters for live answers: NLI model if cached, else the offline stand-in."""
+    from .entailment import default_entailer
+
+    return default_entailer() if live else None
+
+
 def cmd_ask(args: argparse.Namespace) -> int:
     from .generation import live_generator_from_env
     from .pipeline import PipelineConfig, load_pipeline
@@ -90,7 +98,7 @@ def cmd_ask(args: argparse.Namespace) -> int:
     live = live_generator_from_env() if args.live else None
     if args.live and live is None:
         print("GROQ_API_KEY is not set: using the deterministic extractive path.", file=sys.stderr)
-    pipe = load_pipeline(index, live_generator=live, log_path=STORAGE_DIR / "requests.jsonl")
+    pipe = load_pipeline(index, live_generator=live, log_path=STORAGE_DIR / "requests.jsonl", entailer=_entailer(live))
     result = pipe.answer(args.question, live=bool(live))
     print(f"status:  {result.status}" + (f" ({result.reason})" if result.reason else ""))
     print(f"mode:    {result.generation_mode}   latency {result.latency_ms} ms")
@@ -98,6 +106,12 @@ def cmd_ask(args: argparse.Namespace) -> int:
         flag = "REMOVED (instruction)" if h["removed"] else ("evidence" if h["accepted"] else "below threshold")
         print(f"  #{h['rank']} {h['chunk_id']:28s} cosine {h['dense_score']:.3f}  {flag}")
     print(f"answer:  {result.answer}")
+    if result.entailment:
+        c = result.entailment["counts"]
+        print(
+            f"entailment: {result.entailment['state']} (entailed {c['entailed']}, review {c['review']}, "
+            f"not entailed {c['not_entailed']}; {result.entailment['entailer']})"
+        )
     return 0
 
 
@@ -119,7 +133,9 @@ def cmd_evaluate(args: argparse.Namespace) -> int:
     cfg = PipelineConfig.from_dict(json.loads(decision.read_text(encoding="utf-8"))["config"])
     index = build_index(None, None, cfg.chunk)
     live = live_generator_from_env() if args.live else None
-    pipe = load_pipeline(index, live_generator=live)
+    if args.live and getattr(args, "replay", None):  # re-score stored live answers under the current gates
+        live = evaluation.ReplayGenerator(json.loads(Path(args.replay).read_text(encoding="utf-8")))
+    pipe = load_pipeline(index, live_generator=live, entailer=_entailer(live))
     cases = evaluation.load_cases(args.cases)
     if args.cases == "calibration":  # development check only: prints, writes no report files
         result = evaluation.run_evaluation(pipe, cases, live=bool(args.live))
@@ -203,6 +219,9 @@ def main(argv: list[str] | None = None) -> int:
     ask.set_defaults(func=cmd_ask)
     ev = sub.add_parser("evaluate", help="run every questions.json case and write reports/evaluation_report.md")
     ev.add_argument("--live", action="store_true", help="run the live Groq generator instead of the extractive one")
+    ev.add_argument(
+        "--replay", help="with --live: re-score the live answers stored in this evaluation JSON (no provider call)"
+    )
     ev.add_argument("--cases", choices=["questions", "calibration"], default="questions")
     ev.add_argument("--skip-check", action="store_true", help="skip the frozen-decision regression gate")
     ev.set_defaults(func=cmd_evaluate)

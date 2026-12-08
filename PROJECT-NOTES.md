@@ -23,7 +23,7 @@ _Last updated: 8 Dec 2026_
 | Decision accuracy | 0.938 (no key), 0.938 (live v2), 0.688 (live v1); before the lexical route 0.875 / 0.875 |
 | False answers (unsupported but answered) | 0 in every run |
 | False abstentions | 1: q09 (tokens to a model); q07 (HTTP 429) fixed by the lexical route (support 0.896) |
-| Faithfulness | 1.000 literal (extractive); live paraphrases go through the ledger: 0.609, 9 sentences for human review |
+| Faithfulness | 1.000 literal (extractive); live paraphrases go through the ledger and the NLI entailment check: 14 of 19 judged sentences entailed, 3 of 12 answers replaced by the extractive answer |
 | Citation failures | 0 (v2), 3 (v1: the model cited chunk ids; the gate rejected them) |
 | Tests / CI | 111 tests offline (hashing embedder), ruff clean, GitHub Actions green on every PR |
 
@@ -34,14 +34,14 @@ Honest caveats: 16 questions is a teaching fixture, one question moves a metric 
 - **Prompt v2 is post-hoc.** v1 leaked chunk ids; v2 was checked on the calibration set first and the v1 run is kept in the report.
 - **Pattern guards are not a defence on their own.** The Break it tab includes a polite paraphrase that no pattern matches and says so.
 - **Ledger flags are triage, not verdicts.** "Needs a human check" feeds the reviewer log.
-- **Docker:** CPU torch (pinned in `uv.lock`), non-root, read-only filesystem, MiniLM baked into the image, 1.5 GB memory cap. `network_mode: bridge` because this Docker Desktop has run out of address pools for new compose networks.
+- **Docker:** CPU torch (pinned in `uv.lock`), non-root, read-only filesystem, MiniLM baked into the image, 2 GB memory cap (NLI model included). `network_mode: bridge` because this Docker Desktop has run out of address pools for new compose networks.
 
 ## Reuse and credits
 Decision record plus check gate, guard patterns with Unicode folding, evidence-phrase boundary check, hybrid RRF and citation validation: from the author's rag-lab and Vector-databases-and-rag-pipelines projects and the OWASP LLM prompt-injection cheat sheet.
 
 ## Future engineering
 - Calibrate the lexical gate on 15 to 20 harder cases (paraphrases, nearby unsupported questions) and add semantic evidence (re-ranker or query rewrite) for q09-type paraphrases; re-freeze with `--refreeze`.
-- Claim-level entailment check before any live paraphrase is trusted; keep the reviewer log as the feedback loop.
+- Measure the entailment check's false rejections on a reviewer sample; try a larger NLI model or claim decomposition; keep the reviewer log as the feedback loop.
 - Calibrate generator settings on citation precision, enlarge the benchmark.
 
 ## How to run
@@ -57,5 +57,6 @@ docker compose up -d --no-build     # container (build the image once first)
 ```
 
 ## Update log
+- 8 Dec 2026: follow-up 2, entailment check for live answers (NLI deberta-v3-xsmall, offline stand-in for CI, ledger states entailed / review / not entailed, extractive fallback, Playground and Review log badges, MLflow metrics). On the stored live answers: 3 of 12 answers replaced (1 true embellishment, 2 false rejections of correct paraphrases).
 - 8 Dec 2026: follow-up 1, lexical evidence in the evidence gate (`src/lexical.py`, second frozen threshold 0.59, old decision archived to `reports/history/`). Final split re-scored once: accuracy 0.875 -> 0.938, q07 now answered, no false answer, q09 still refused.
 - 8 Dec 2026: milestones M1 to M3, CI, web app (PRs 1 to 12), evidence ledger, gate study, MLflow, threshold lab, attack gallery, reviewer log, Methods tab. Docker image built (CPU torch, 868 MB on disk), container on :8823 answering with security headers and a read-only root filesystem. First healthcheck sent no Host header and the host allow-list answered 400, so the probe now sends `Host: 127.0.0.1` (same lesson as the Vector-databases stack).

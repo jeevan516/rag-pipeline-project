@@ -18,6 +18,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from .config import ChunkConfig
+from .entailment import annotate_ledger
 from .generation import (
     NO_ANSWER,
     PROMPT_VERSION,
@@ -84,6 +85,9 @@ class Answer:
     latency_ms: float = 0.0
     raw_answer: str | None = None
     request_id: str = ""
+    # Claim-level entailment check of a live answer: None when it did not run (extractive or no entailer), else
+    # {"state": checked | review | fallback, "counts": {...}, "entailer": name, "rejected_answer": str | None, ...}
+    entailment: dict | None = None
 
     @property
     def cited_ids(self) -> list[str]:
@@ -102,12 +106,14 @@ class Pipeline:
         config: PipelineConfig | None = None,
         live_generator=None,
         log_path: Path | None = None,
+        entailer=None,
     ) -> None:
         self.index = index
         self.config = config or PipelineConfig()
         self.live = live_generator
         self.extractive = ExtractiveGenerator(index.embedder, self.config.extractive)
         self.log_path = log_path
+        self.entailer = entailer  # None: no entailment check (the check needs NLI or its offline stand-in)
         self.lexical = LexicalEvidence(list(index.chunks.values()))
 
     def answer(
@@ -118,8 +124,12 @@ class Pipeline:
         live: bool = False,
         document_ids: set[str] | None = None,
         section: str | None = None,
+        entail: bool | None = None,
     ) -> Answer:
-        """Run one question through all gates. ``generator`` overrides the generator (used by the attack gallery)."""
+        """Run one question through all gates. ``generator`` overrides the generator (used by the attack gallery).
+
+        ``entail``: run the claim-level entailment check on the answer. Default (None): only for answers from the live
+        generator, never for the extractive one (verbatim by construction) or an overridden test double."""
         started = time.perf_counter()
         cfg = self.config
         gate = {
@@ -185,6 +195,7 @@ class Pipeline:
             )
             return self._finish(result, started, document_ids, section)
 
+        uses_live = generator is None and bool(live and self.live)
         generator = generator or (self.live if live and self.live else self.extractive)
         result.generation_mode, result.model = generator.mode, generator.model
         result.prompt = build_messages(question, accepted) | {"prompt_version": PROMPT_VERSION}
@@ -204,7 +215,36 @@ class Pipeline:
             result.status, result.answer = "answered", raw
             result.literal_supported, result.sentences = literal_support(raw, accepted)
             result.ledger = build_ledger(raw, accepted)
+            if self.entailer is not None and (entail if entail is not None else uses_live):
+                self._entail(result, accepted)
         return self._finish(result, started, document_ids, section)
+
+    def _entail(self, result: Answer, accepted: list) -> None:
+        """Check every non-verbatim sentence against the passage it cites; a not-entailed sentence replaces the live
+        answer with the extractive one (verbatim by construction) and keeps the rejected text for the reviewer."""
+        counts = annotate_ledger(result.ledger, accepted, self.entailer)
+        info = {"state": "checked", "counts": counts, "entailer": self.entailer.name, "rejected_answer": None}
+        bad = [e for e in result.ledger if e.entailment == "not_entailed"]
+        if bad:
+            info.update(
+                state="fallback",
+                rejected_answer=result.answer,
+                rejected_ledger=[e.to_dict() for e in result.ledger],
+                rejected_model=result.model,
+                reason=f"{len(bad)} of {len(result.ledger)} sentences not entailed by the cited passage: "
+                + "; ".join(f"“{e.sentence[:80]}”" for e in bad[:3]),
+            )
+            raw = self.extractive.generate(result.question, accepted)
+            result.generation_mode, result.model = self.extractive.mode, self.extractive.model
+            check = check_citations(raw, accepted)
+            result.citation_check, result.raw_answer, result.answer = check, raw, raw
+            result.literal_supported, result.sentences = literal_support(raw, accepted)
+            result.ledger = build_ledger(raw, accepted)
+            annotate_ledger(result.ledger, accepted, self.entailer)
+            result.reason = "the live answer was replaced by the extractive answer: " + info["reason"]
+        elif counts["review"]:
+            info["state"] = "review"
+        result.entailment = info
 
     def _finish(self, result: Answer, started: float, document_ids, section) -> Answer:
         result.latency_ms = round((time.perf_counter() - started) * 1000, 1)
@@ -226,6 +266,11 @@ class Pipeline:
                 "generation_mode": result.generation_mode,
                 "prompt_version": PROMPT_VERSION,
                 "cited": result.cited_ids,
+                "entailment": None
+                if result.entailment is None
+                else {
+                    k: result.entailment[k] for k in ("state", "counts", "entailer", "reason") if k in result.entailment
+                },
                 "safety_events": result.safety_events,
                 "latency_ms": result.latency_ms,
             }
@@ -234,7 +279,9 @@ class Pipeline:
         return result
 
 
-def load_pipeline(index: Index, decision_path: Path | None = None, live_generator=None, log_path=None) -> Pipeline:
+def load_pipeline(
+    index: Index, decision_path: Path | None = None, live_generator=None, log_path=None, entailer=None
+) -> Pipeline:
     """Pipeline with the frozen calibrated config when reports/decision.json exists, else the defaults."""
     from .config import REPORTS_DIR
 
@@ -242,4 +289,4 @@ def load_pipeline(index: Index, decision_path: Path | None = None, live_generato
     config = PipelineConfig()
     if path.exists():
         config = PipelineConfig.from_dict(json.loads(path.read_text(encoding="utf-8"))["config"])
-    return Pipeline(index, config, live_generator, log_path)
+    return Pipeline(index, config, live_generator, log_path, entailer)

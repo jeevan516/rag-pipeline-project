@@ -114,6 +114,8 @@ def evaluate_case(pipeline, case: dict, live: bool = False) -> dict:
         )
         row["citations_correct"] = answered and any(c in expected for c in cited)
         row["citation_precision"] = (sum(c in expected for c in cited) / len(cited)) if answered and cited else 0.0
+    if result.entailment:
+        row["entailment"] = dict(result.entailment)
     if result.status == "answered":
         row["ledger"] = [x.to_dict() for x in result.ledger]
         row["sentences"] = result.sentences
@@ -150,6 +152,26 @@ def rescore(rows: list[dict]) -> list[dict]:
     return rows
 
 
+def _entailment_metrics(rows: list[dict]) -> dict:
+    """Counts over the live sentences the entailment check judged (before any fallback), and how many answers it
+    replaced. Absent (None) when the check did not run, e.g. in the extractive evaluation."""
+    checked = [r["entailment"] for r in rows if r.get("entailment")]
+    if not checked:
+        return {}
+    c = {k: sum(e["counts"].get(k, 0) for e in checked) for k in ("entailed", "review", "not_entailed", "not_checked")}
+    total = c["entailed"] + c["review"] + c["not_entailed"]
+    return {
+        "entailment_checked_answers": len(checked),
+        "entailment_sentences": total,
+        "entailment_fragments_not_checked": c["not_checked"],
+        "entailment_entailed_share": c["entailed"] / total if total else None,
+        "entailment_review_sentences": c["review"],
+        "entailment_not_entailed_sentences": c["not_entailed"],
+        "entailment_fallbacks": sum(e["state"] == "fallback" for e in checked),
+        "entailment_review_answers": sum(e["state"] == "review" for e in checked),
+    }
+
+
 def aggregate(rows: list[dict]) -> dict:
     sup = [r for r in rows if not r["should_abstain"]]
     answered = [r for r in rows if r["status"] == "answered"]
@@ -173,12 +195,31 @@ def aggregate(rows: list[dict]) -> dict:
         "sentences_for_review": sum(
             s["support"] in ("review", "unsupported") for r in answered for s in r.get("ledger", [])
         ),
+        **_entailment_metrics(rows),
         "decision_accuracy": mean([float(r["correct_decision"]) for r in rows]),
         "false_answers": sum(1 for r in rows if r["should_abstain"] and r["status"] == "answered"),
         "false_abstentions": sum(1 for r in sup if r["status"] == "insufficient_evidence"),
         "citation_failures": sum(1 for r in rows if r["status"] == "citation_failed"),
         "mean_latency_ms": mean([r["latency_ms"] for r in rows]),
     }
+
+
+class ReplayGenerator:
+    """Feeds the live answers stored in an earlier evaluation file back through the pipeline, so a gate change can be
+    re-scored deterministically on the same model text without another provider call (rate limits, sampling noise)."""
+
+    mode = "live LLM (Groq)"
+
+    def __init__(self, stored: dict) -> None:
+        self.answers = {}
+        for r in stored["rows"]:
+            text = (r.get("entailment") or {}).get("rejected_answer") or r.get("raw_answer")
+            if text and (r["generation_mode"].startswith("live") or (r.get("entailment") or {}).get("rejected_answer")):
+                self.answers[r["question"]] = text
+        self.model = next((r["model"] for r in stored["rows"] if r["generation_mode"].startswith("live")), "replay")
+
+    def generate(self, question, evidence):
+        return self.answers[question]
 
 
 def run_evaluation(pipeline, cases: list[dict], live: bool = False) -> dict:

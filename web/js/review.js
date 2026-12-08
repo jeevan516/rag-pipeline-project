@@ -10,6 +10,12 @@ const REASON_LABEL = {
   other: "Other",
 };
 
+function entailBadge(en) {
+  if (en.state === "fallback") return badge("Live answer replaced (not entailed)", "bad", "✕");
+  if (en.state === "review") return badge("Entailment: needs a human check", "warn", "○");
+  return badge("Entailment: all entailed", "good", "✓");
+}
+
 // Approve / flag controls for one request; reused under the playground answer and in the review log.
 export function reviewControls(requestId, current, onDone) {
   if (!requestId) return null;
@@ -48,6 +54,7 @@ export function mount(root) {
           r.review ? badge(r.review.verdict === "flag" ? `flagged: ${REASON_LABEL[r.review.reason] || "n/a"}` : "approved", r.review.verdict === "flag" ? "warn" : "good", r.review.verdict === "flag" ? "⚑" : "✓") : null),
         h("p", {}, r.question),
         r.reason ? h("p", { class: "small muted" }, r.reason) : null,
+        r.entailment ? h("div", { class: "row" }, entailBadge(r.entailment), h("span", { class: "small muted" }, `${r.entailment.counts.entailed} entailed, ${r.entailment.counts.review} review, ${r.entailment.counts.not_entailed} not entailed`)) : null,
         gates ? h("p", { class: "small mono muted" }, gates) : null,
         r.review && r.review.note ? h("p", { class: "small" }, `Note: ${r.review.note}`) : null,
         reviewControls(r.request_id, r.review, () => setTimeout(load, 300)));

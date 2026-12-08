@@ -32,7 +32,7 @@ services:
       timeout: 30s
       start_period: 300s
       retries: 5
-    mem_limit: 1536m
+    mem_limit: 2048m
     cpus: 2
 
 volumes:

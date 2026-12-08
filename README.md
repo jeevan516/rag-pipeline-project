@@ -16,7 +16,7 @@ report says how well that works, where it fails and what to change before real c
 | recall@3 / HitRate@3 | 0.962 / 1.000 | 0.962 / 1.000 |
 | MRR@3 | 1.000 | 1.000 |
 | Answer relevance (required-term coverage) | 0.923 (was 0.846) | 0.654 (unchanged) |
-| Faithfulness | 1.000 literal support | not rated automatically; manual review 10/12 |
+| Faithfulness | 1.000 literal support | NLI entailment check: 14 of 19 judged sentences entailed, 3 answers of 12 replaced by the extractive answer; manual review 10/12 |
 | Decision accuracy | 0.938 (was 0.875) | 0.938 (was 0.875) |
 
 The evidence gate passes a question on the dense cosine OR on lexical support (follow-up 1). That fixed the HTTP 429
@@ -40,6 +40,8 @@ uv run pytest                             # tests (offline: a hashing embedder s
 uv run ruff check . && uv run ruff format --check .
 ```
 
+Live answers are checked sentence by sentence against the passage they cite by `cross-encoder/nli-deberta-v3-xsmall` (about 280 MB, cached after the first download: `uv run python -c "from huggingface_hub import snapshot_download as s; s('cross-encoder/nli-deberta-v3-xsmall', revision='a150876415327c80daeff35ca6f68f5ed8cf5c24')"`). Without the model, or with `NORTHSTAR_ENTAILER=overlap`, a deterministic word-overlap stand-in is used (this is what CI runs); `off` disables the check.
+
 Optional live generation: copy `.env.example` to `.env`, set `GROQ_API_KEY` (never commit `.env`), then
 `uv run python -m src evaluate --live` or `ask --live`. Without a key everything runs on the deterministic extractive path.
 `python -m src calibrate --refreeze` replaces the frozen decision (the old one is archived to `reports/history/` first); it is the only way to change it.
@@ -49,7 +51,8 @@ Optional live generation: copy `.env.example` to `.env`, set `GROQ_API_KEY` (nev
 ```
 question -> [1 input check] -> hybrid retrieval (BM25 + MiniLM, RRF) top-3
          -> [2 evidence gate: attack chunks removed; best cosine >= 0.47 OR lexical support >= 0.59]
-         -> [3 strict prompt / extractive generator] -> [4 citation + number + output check] -> answer
+         -> [3 strict prompt / extractive generator] -> [4 citation + number + output check]
+         -> [live answers only: NLI entailment of each sentence vs its cited passage; not entailed -> extractive answer] -> answer
 ```
 
 Outcomes: `answered`, `blocked_input`, `insufficient_evidence`, `citation_failed`.
@@ -60,6 +63,7 @@ Outcomes: `answered`, `blocked_input`, `insufficient_evidence`, `citation_failed
 | Qdrant local index, BM25, hybrid RRF, filters | `src/retrieval.py`, `src/embeddings.py` |
 | Gates, statuses, request log | `src/pipeline.py`, `src/safety.py` |
 | Lexical evidence (idf-weighted term support) | `src/lexical.py` |
+| Entailment check for live answers (NLI cross-encoder, offline stand-in) | `src/entailment.py`, `src/ledger.py` |
 | Extractive and Groq generation, citation check | `src/generation.py` |
 | Calibration and frozen decision | `src/calibration.py` |
 | Metrics, report | `src/evaluation.py`, `src/reporting.py` |
@@ -80,7 +84,7 @@ docker compose up -d --no-build            # or the container (build once: docke
 
 | Tab | What it shows |
 |---|---|
-| Playground | One question start to finish: input check, retrieved chunks with scores, the evidence gate, the exact prompt the model saw, the cited answer, the citation check, the evidence ledger (each sentence matched to its source chunk) and a "sky of evidence" plot of every chunk's score |
+| Playground | One question start to finish: input check, retrieved chunks with scores, the evidence gate (dense and lexical), the exact prompt the model saw, the cited answer, the citation check, the entailment check, the evidence ledger (each sentence matched to its source chunk, with its entailment state) and a "sky of evidence" plot of every chunk's score |
 | Break it | Nine attacks through the real gates (override, zero-width obfuscation, fake role tag, planted instruction in an article, out-of-scope bait, three simulated compromised models, one known gap) |
 | Threshold lab | Drag the evidence line over the 22 labelled questions: covered-but-turned-away versus unsupported-but-let-through, live |
 | Review log | The request log (JSONL) with approve / flag verdicts appended to `reviews.jsonl` |

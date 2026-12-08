@@ -21,6 +21,7 @@ RUBRIC = """\
 - `citation correctness`: supported question answered and at least one cited id is an expected source. A false abstention is incorrect. `citation precision` is the stricter companion: the share of cited ids that are expected sources, averaged over supported questions (0 for a false abstention).
 - `faithfulness` (literal support): over answered cases, the share of answer sentences that occur verbatim (citation removed, whitespace collapsed) in a chunk of a document they cite. This is literal support, not entailment: it proves nothing was invented, not that a sentence answers the question. It is only defined for the extractive path (every sentence is a quote); live paraphrases are not rated by this rubric and need review (see the live section).
 - `evidence-ledger support`: the deterministic check behind the app's evidence ledger, applied to every answer sentence (citations of a paragraph are carried back to its uncited sentences). `literal` = verbatim in the cited chunk; `lexical` = at least 80% of its stemmed content words and all numbers occur in the cited chunk; `review` = cited but below that. The share counts literal and lexical sentences. It is a triage proxy, not entailment: coverage cannot tell a harmless paraphrase from an embellishment.
+- `entailment` (live answers only): each non-verbatim answer sentence is checked against the sentence or two of its cited chunk that it overlaps most, by the NLI cross-encoder `cross-encoder/nli-deberta-v3-xsmall`: *entailed* (P(entailment) at least 0.5), *not entailed* (below 0.1) or *review* (between). A live answer with any not-entailed sentence is replaced by the extractive answer. The cut-offs were fixed before the live answers were scored; the NLI model is a small one and also misjudges some correct paraphrases, so the check is conservative by design.
 - `decision accuracy`: supported questions answered and unsupported questions abstained, over all questions. `blocked_input` and `citation_failed` count as wrong decisions.
 """
 
@@ -40,6 +41,9 @@ def _metrics_table(runs: dict[str, dict]) -> str:
         ("Faithfulness (literal support, answered cases)", "faithfulness_literal"),
         ("Evidence-ledger support (literal or lexical, share of sentences)", "faithfulness_ledger"),
         ("Sentences the ledger sends to human review", "sentences_for_review"),
+        ("Entailed share of live sentences (NLI check)", "entailment_entailed_share"),
+        ("Live sentences not entailed / in review", "entailment_counts"),
+        ("Live answers replaced by the extractive answer", "entailment_fallbacks"),
         ("Decision accuracy", "decision_accuracy"),
         ("False answers (unsupported but answered)", "false_answers"),
         ("False abstentions (supported but refused)", "false_abstentions"),
@@ -51,10 +55,22 @@ def _metrics_table(runs: dict[str, dict]) -> str:
     for label, key in rows:
         cells = []
         for run in runs.values():
+            if key == "entailment_counts":
+                m = run["metrics"]
+                cells.append(
+                    f"{m['entailment_not_entailed_sentences']} / {m['entailment_review_sentences']}"
+                    if "entailment_sentences" in m
+                    else "n/a"
+                )
+                continue
+            if key.startswith("entailment") and key not in run["metrics"]:
+                cells.append("n/a")
+                continue
             v = run["metrics"][key]
             cells.append(
                 str(v)
-                if key.startswith("false") or key in ("citation_failures", "sentences_for_review")
+                if key.startswith("false")
+                or key in ("citation_failures", "sentences_for_review", "entailment_fallbacks")
                 else (f"{v:.0f}" if key == "mean_latency_ms" else _f(v))
             )
         lines.append(f"| {label} | " + " | ".join(cells) + " |")
@@ -136,6 +152,10 @@ def _before_after(directory: Path) -> list[str]:
     loaded = []
     for label, old, new in pairs:
         po, pn = directory / "history" / old, directory / new
+        frozen = (
+            directory / "history" / new.replace(".json", "_lexical_no_entailment_run1.json")
+        )  # live run before follow-up 2
+        pn = frozen if frozen.exists() else pn
         if po.exists() and pn.exists():
             loaded.append(
                 (label, json.loads(po.read_text(encoding="utf-8")), json.loads(pn.read_text(encoding="utf-8")))
@@ -163,6 +183,58 @@ def _before_after(directory: Path) -> list[str]:
             if r["status"] != before[r["id"]]["status"]
         ]
         lines.append(f"- {label}: " + ("; ".join(changed) if changed else "none"))
+    return lines + [""]
+
+
+def _entailment_section(directory: Path) -> list[str]:
+    old_path, new_path = directory / "history" / "eval_live_lexical_no_entailment.json", directory / "eval_live.json"
+    if not (old_path.exists() and new_path.exists()):
+        return []
+    old, new = (json.loads(p.read_text(encoding="utf-8")) for p in (old_path, new_path))
+    if "entailment_sentences" not in new["metrics"]:
+        return []
+    keys = (
+        ("Answer relevance (required-term coverage)", "answer_relevance", 3),
+        ("Citation correctness", "citation_correctness", 3),
+        ("Citation precision", "citation_precision", 3),
+        ("Evidence-ledger support (share of sentences)", "faithfulness_ledger", 3),
+        ("Sentences the ledger sends to human review", "sentences_for_review", 0),
+        ("Decision accuracy", "decision_accuracy", 3),
+        ("False answers", "false_answers", 0),
+    )
+    lines = [
+        "## Live answers before and after the entailment check",
+        "",
+        "| Metric | Live, no entailment check | Live, with entailment check |",
+        "|---|---:|---:|",
+    ]
+    for label, key, digits in keys:
+        a, b = old["metrics"][key], new["metrics"][key]
+        lines.append(f"| {label} | {a:.{digits}f} | {b:.{digits}f} |")
+    m = new["metrics"]
+    lines += [
+        "",
+        f"The check judged {m['entailment_sentences']} live sentences in {m['entailment_checked_answers']} answers: "
+        f"{m['entailment_sentences'] - m['entailment_review_sentences'] - m['entailment_not_entailed_sentences']} entailed, "
+        f"{m['entailment_review_sentences']} review, {m['entailment_not_entailed_sentences']} not entailed; "
+        f"{m['entailment_fallbacks']} answers were replaced by the extractive answer. Per answer:",
+        "",
+        "| ID | Outcome | Entailed / review / not entailed / fragments not checked | Reason |",
+        "|---|---|---|---|",
+    ]
+    for r in new["rows"]:
+        e = r.get("entailment")
+        if not e:
+            continue
+        c = e["counts"]
+        outcome = {
+            "fallback": "replaced by extractive answer",
+            "review": "kept, sentences in review",
+            "checked": "kept",
+        }[e["state"]]
+        lines.append(
+            f"| {r['id']} | {outcome} | {c['entailed']} / {c['review']} / {c['not_entailed']} / {c.get('not_checked', 0)} | {(e.get('reason') or '-').replace('|', '/')} |"
+        )
     return lines + [""]
 
 
@@ -231,6 +303,7 @@ def render(directory: Path = REPORTS_DIR) -> str:
     if live:
         lines += ["## Per-question results (live LLM)", "", _live_table(live), ""]
     lines += _before_after(directory)
+    lines += _entailment_section(directory)
     lines += ["## Evidence for the failure and fragility analysis (generated)", ""]
     lines += _evidence_lines(base, cfg["threshold"]) or ["- no failures or fragile cases under the generated criteria."]
     if live:
