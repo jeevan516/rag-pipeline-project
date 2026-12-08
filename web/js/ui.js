@@ -72,3 +72,21 @@ export function withCitations(text, valid = []) {
   if (last < text.length) out.push(text.slice(last));
   return out;
 }
+
+// One shared hover/focus tooltip for chart marks (text only, positioned through the CSSOM).
+let tipEl = null;
+export function tip(el, text) {
+  el.setAttribute("aria-label", text);
+  const show = (x, y) => {
+    if (!tipEl) { tipEl = h("div", { class: "tip", role: "presentation" }); document.body.append(tipEl); }
+    tipEl.textContent = text; tipEl.dataset.on = "1";
+    const w = tipEl.offsetWidth;
+    tipEl.style.left = `${Math.max(8, Math.min(window.innerWidth - w - 8, x + 12))}px`; tipEl.style.top = `${y + 14}px`;
+  };
+  const hide = () => { if (tipEl) tipEl.dataset.on = ""; };
+  el.addEventListener("pointermove", (e) => show(e.clientX, e.clientY));
+  el.addEventListener("pointerleave", hide);
+  el.addEventListener("focus", () => { const b = el.getBoundingClientRect(); show(b.left, b.bottom); });
+  el.addEventListener("blur", hide);
+  return el;
+}

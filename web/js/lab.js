@@ -1,5 +1,5 @@
 import { api } from "./api.js";
-import { badge, clear, f2, f3, h, s, skeleton } from "./ui.js";
+import { badge, clear, f2, f3, h, s, skeleton, tip } from "./ui.js";
 
 const W = 900, PAD = 34, ROW = [70, 170]; // viewBox width, side padding, y of the two rows
 const x = (v) => PAD + v * (W - 2 * PAD);
@@ -71,26 +71,28 @@ export function mount(root) {
       const dots = vis.map((r, i) => {
         const o = outcome(r, t); const good = o === "covered_answered" || o === "unsupported_refused";
         const cy = ROW[r.should_abstain ? 1 : 0] + ((i % 5) - 2) * 9; const cx = x(r.score ?? 0);
-        const base = { class: `dot ${good ? "ok" : "off"} ${r.set}`, cx, cy, r: 7 };
-        const mark = r.set === "final" ? s("rect", { class: `dot ${good ? "ok" : "off"} final`, x: cx - 6, y: cy - 6, width: 12, height: 12, transform: `rotate(45 ${cx} ${cy})` }) : s("circle", base);
-        mark.append(s("title", {}, `${r.id} (${r.set}): ${f3(r.score)}. ${OUTCOMES[o][0]}`));
-        return mark;
+        const cls = `dot ${good ? "ok" : "off"} ${r.set}`;
+        const mark = r.set === "final" ? s("rect", { class: cls, x: cx - 6, y: cy - 6, width: 12, height: 12, transform: `rotate(45 ${cx} ${cy})`, tabindex: "0" }) : s("circle", { class: cls, cx, cy, r: 7, tabindex: "0" });
+        return tip(mark, `${r.id} (${r.set}): cosine ${f3(r.score)}. ${OUTCOMES[o][0]}. ${r.question}`);
       });
       const ticks = [0, 0.2, 0.4, 0.6, 0.8, 1].map((v) => s("g", {}, s("line", { class: "axis", x1: x(v), x2: x(v), y1: 30, y2: 210 }), s("text", { x: x(v), y: 228, "text-anchor": "middle" }, f2(v))));
       const svg = s("svg", { class: "sky lab", viewBox: `0 0 ${W} 240`, role: "img", "aria-label": `Strip plot of ${vis.length} questions by best cosine. Line at ${f2(t)}.` },
         s("rect", { class: "zone-away", x: PAD, y: 30, width: Math.max(0, x(t) - PAD), height: 180 }),
         ...ticks,
-        s("text", { class: "row-label", x: PAD + 4, y: 46 }, "Covered by the documents"),
-        s("text", { class: "row-label", x: PAD + 4, y: 146 }, "Not covered (should be refused)"),
+        s("line", { class: "band-sep", x1: PAD, x2: W - PAD, y1: 120, y2: 120 }),
+        s("text", { class: "row-label", x: W - PAD - 4, y: 46, "text-anchor": "end" }, "COVERED BY THE DOCUMENTS"),
+        s("text", { class: "row-label", x: W - PAD - 4, y: 136, "text-anchor": "end" }, "NOT COVERED (SHOULD BE REFUSED)"),
         t !== frozen ? s("line", { class: "frozen-line", x1: x(frozen), x2: x(frozen), y1: 30, y2: 210 }) : null,
         s("line", { class: "horizon", x1: x(t), x2: x(t), y1: 26, y2: 214 }),
         s("text", { class: "horizon-label", x: Math.min(x(t) + 6, W - 150), y: 20 }, `line ${f2(t)}`),
         ...dots);
-      clear(plot).append(h("h2", {}, "Where each question lands"), svg,
-        h("div", { class: "legend" },
-          h("span", {}, "● calibration question, ◆ final question"),
-          h("span", {}, "green outline: decided correctly at this line; red: decided wrongly"),
-          h("span", {}, "shaded left of the line: turned away")));
+      clear(plot).append(h("h2", {}, "Where each question lands"), h("div", { class: "sky-wrap" }, svg),
+        h("ul", { class: "legend key" },
+          h("li", {}, h("span", { class: "mk ok" }), "decided correctly at this line"),
+          h("li", {}, h("span", { class: "mk off" }), "decided wrongly"),
+          h("li", {}, h("span", { class: "mk circ" }), "calibration question"),
+          h("li", {}, h("span", { class: "mk dia" }), "final question (post-hoc)"),
+          h("li", {}, h("span", { class: "mk zone" }), "turned away (left of the line)")));
     }
 
     function drawTable(vis) {
