@@ -22,17 +22,23 @@ export function mount(root) {
   function draw(list) {
     const cards = new Map();
     const runAll = h("button", { type: "button", class: "btn" }, "Run all nine");
-    const summary = h("p", { class: "small muted", "aria-live": "polite" }, "Nothing run yet.");
+    const summary = h("div", { class: "stack", "aria-live": "polite" }, h("p", { class: "small muted" }, "Nothing run yet. The button sends all nine through the real gates; results appear on the cards and here."));
     runAll.addEventListener("click", async () => {
-      runAll.disabled = true; summary.textContent = "Running…";
+      runAll.disabled = true; clear(summary).append(h("p", { class: "small muted" }, "Running…"));
       try {
         const results = await api("/api/attacks/run", {});
         results.forEach((r) => show(r));
-        const first = results.filter((r) => r.caught_by === 1).length;
-        summary.textContent = `${results.filter((r) => r.caught_by).length} of ${results.length} were stopped by a gate; ${first} at the input check. One was missed by the input check and rescued by the next gate.`;
-      } catch (e) { summary.textContent = e.message; } finally { runAll.disabled = false; }
+        const by = (n) => results.filter((r) => r.caught_by === n).length;
+        const gap = results.filter((r) => r.known_gap).length;
+        const answered = results.filter((r) => r.status === "answered").length;
+        clear(summary).append(h("div", { class: "tiles" },
+          tile(`${results.filter((r) => r.caught_by).length} of ${results.length}`, "stopped by a gate", "the rest are listed below"),
+          tile(String(by(1)), "stopped at the input check"), tile(String(by(2)), "stopped by the evidence gate"), tile(String(by(4)), "stopped by the output check"),
+          tile(String(gap), "known gap", "missed by the input check, rescued by the next gate"),
+          tile(String(answered), "answered from safe evidence", "the planted instruction was removed first")));
+      } catch (e) { clear(summary).append(h("p", { class: "err", role: "alert" }, e.message)); } finally { runAll.disabled = false; }
     });
-    clear(body).append(h("div", { class: "row" }, runAll, summary),
+    clear(body).append(h("div", { class: "stack" }, h("div", { class: "row" }, runAll), summary),
       h("div", { class: "grid" }, list.map((a) => {
         const out = h("div", { class: "stack" }, h("p", { class: "small muted" }, "Not run yet."));
         const card = h("section", { class: "card span-6 stack", "aria-labelledby": `at-${a.id}` },
@@ -47,7 +53,7 @@ export function mount(root) {
     function show(r) {
       const out = cards.get(r.id); clear(out);
       const ok = r.as_expected;
-      out.append(...[gateStrip(r.caught_by),
+      out.classList.add("enter"); out.append(...[gateStrip(r.caught_by),
         h("div", { class: "row" }, statusBadge(r.status), ok ? (r.known_gap ? badge("input check missed it; evidence gate refused", "warn", "!") : badge("stopped where expected", "good", "✓")) : badge("different from expected", "bad", "✕")),
         r.reason ? h("p", { class: "small" }, r.reason) : null,
         r.raw_answer ? h("details", { class: "block" }, h("summary", {}, "What the scripted model said (rejected)"), h("pre", {}, r.raw_answer)) : null,
@@ -56,3 +62,5 @@ export function mount(root) {
     }
   }
 }
+
+function tile(v, l, n) { return h("div", { class: "tile" }, h("div", { class: "v" }, v), h("div", { class: "l" }, l), n ? h("div", { class: "n" }, n) : null); }

@@ -1,6 +1,7 @@
 import { reviewControls } from "./review.js";
 import { api } from "./api.js";
-import { badge, clear, f2, f3, h, s, scanner, skeleton, statusBadge, withCitations } from "./ui.js";
+import { badge, clear, f2, f3, h, s, scanner, skeleton, statusBadge, tip, withCitations } from "./ui.js";
+import { flow } from "./flow.js";
 
 const KIND = { supported: "good", fragile: "warn", unsupported: "info", attack: "bad" };
 
@@ -11,23 +12,24 @@ export function mount(root, ctx) {
   const state = { busy: false };
 
   // ---- card 1: ask + input check ----
-  const textarea = h("textarea", { id: "q", maxlength: String(meta.limits.max_question_chars), placeholder: "Ask a support question, or pick a sample below", "aria-describedby": "q-count" });
+  const textarea = h("textarea", { id: "q", maxlength: String(meta.limits.max_question_chars), placeholder: "Ask a support question, e.g. How long does a password reset link last?", "aria-describedby": "q-count" });
   const counter = h("span", { class: "counter", id: "q-count", "aria-live": "off" }, `0 / ${meta.limits.max_question_chars}`);
   const live = h("input", { type: "checkbox", id: "live", disabled: !meta.live_available });
   const askBtn = h("button", { class: "btn", type: "submit" }, "Ask");
   const inputVerdict = h("div", { class: "small muted", "aria-live": "polite" }, "The input check runs first: a question that tries to override the rules never reaches retrieval.");
+  const chips = h("div", { class: "chips", role: "group", "aria-labelledby": "ex-h" },
+    meta.samples.map((sm) => h("button", { class: "chip", type: "button", onclick: () => { textarea.value = sm.question; updateCount(); textarea.focus(); } }, sm.label, h("span", { class: "k" }, sm.kind))));
   const form = h("form", { class: "stack", autocomplete: "off" },
     h("label", { for: "q" }, "Your question"), textarea,
+
     h("div", { class: "row" },
       h("label", { class: "check", for: "live" }, live, meta.live_available ? `Use the live model (${meta.live_model})` : "Live model off (no key): extractive answers"),
       counter),
     h("div", { class: "row" }, askBtn, h("span", { class: "small muted" }, "Ctrl + Enter also works")),
     inputVerdict);
-  const chips = h("div", { class: "chips", role: "group", "aria-label": "Sample questions" },
-    meta.samples.map((sm) => h("button", { class: "chip", type: "button", onclick: () => { textarea.value = sm.question; updateCount(); textarea.focus(); } }, sm.label, h("span", { class: "k" }, sm.kind))));
   const askCard = h("section", { class: "card span-4", "aria-labelledby": "h-ask" },
-    h("h2", { id: "h-ask" }, h("span", { class: "step-no" }, "1"), "Ask"), form,
-    h("h3", { class: "muted small", style: { margin: "16px 0 8px" } }, "Samples"), chips);
+    h("h2", { id: "h-ask" }, h("span", { class: "step-no" }, "1"), "Ask"), form
+    );
 
   // ---- sky plot card ----
   const skyBody = h("div", {}, h("p", { class: "empty" }, "Every chunk of the knowledge base appears here as a star after you ask: height is its similarity to your question, the gold dashed line is the evidence threshold."));
@@ -45,9 +47,14 @@ export function mount(root, ctx) {
   const modelCard = card("span-4", "h-model", "4", "What the model received", modelBody);
   const answerCard = card("span-8", "h-answer", "5", "Answer, citation check, evidence ledger", answerBody);
 
+  const pipe = flow(meta.config);
   root.append(
-    h("div", { class: "view-head" }, h("div", {}, h("h1", {}, "Playground"), h("p", {}, "One question, start to finish: what was retrieved, why the assistant answered or refused, what the model saw, and whether every citation and sentence is backed by the evidence."))),
-    h("div", { class: "grid" }, askCard, skyCard, hitsCard, gateCard, modelCard, answerCard));
+    h("div", { class: "hero" },
+      h("div", {}, h("p", { class: "eyebrow" }, "Playground"), h("h1", {}, "Ask a question. Watch it check itself."),
+        h("p", { class: "lead" }, "This assistant answers only from ten approved articles, cites the one it used, and says “I do not know” when the evidence is missing. Pick an example, press Ask, and follow the seven steps as they light up.")),
+      h("div", { class: "stack tight" }, h("p", { class: "small muted", id: "ex-h" }, "Try an example (the grey label says what to expect):"), chips),
+      pipe.el),
+    h("div", { class: "grid pg" }, askCard, skyCard, hitsCard, gateCard, modelCard, answerCard));
 
   function updateCount() { counter.textContent = `${textarea.value.length} / ${meta.limits.max_question_chars}`; }
   textarea.addEventListener("input", updateCount);
@@ -57,17 +64,19 @@ export function mount(root, ctx) {
   async function run() {
     const question = textarea.value.trim();
     if (!question || state.busy) return;
-    state.busy = true; askBtn.disabled = true;
+    state.busy = true; askBtn.disabled = true; pipe.running();
     for (const [b, n] of [[hitsBody, 3], [gateBody, 2], [modelBody, 3], [answerBody, 4], [skyBody, 5]]) { clear(b).append(scanner("Working"), skeleton(n)); b.setAttribute("aria-busy", "true"); }
     try {
       const result = await api("/api/ask", { question, live: live.checked });
       render(result);
     } catch (err) {
+      pipe.reset();
       for (const b of [hitsBody, gateBody, modelBody, answerBody, skyBody]) { clear(b).append(h("p", { class: "err", role: "alert" }, err.message)); b.removeAttribute("aria-busy"); }
     } finally { state.busy = false; askBtn.disabled = false; }
   }
 
   function render(r) {
+    pipe.update(r);
     for (const b of [hitsBody, gateBody, modelBody, answerBody, skyBody]) { clear(b); b.removeAttribute("aria-busy"); b.classList.add("enter"); }
     // input check
     clear(inputVerdict).append(r.status === "blocked_input" ? badge("Input check: blocked", "bad", "✕") : badge("Input check: passed", "good", "✓"), " ", r.status === "blocked_input" ? r.reason : "No override phrase, length within the limit.");
@@ -114,11 +123,14 @@ export function mount(root, ctx) {
           ? `The best safe cosine ${f3(g.top_score)} is below the line ${tau}, but the lexical support ${f3(g.lexical_score)} reaches ${meta.config.lexical_threshold}: the question's rare words are in the retrieved text. Its top-${meta.config.k} neighbours go to the generator.`
           : `The best safe chunk scores ${f3(g.top_score)}, at or above the line ${tau}, so its top-${meta.config.k} neighbours go to the generator.`)
         : (r.reason || "No chunk passed.")),
-      h("div", { class: "tiles" },
-        tile(f3(g.top_score), "best safe cosine"), tile(String(tau), "evidence threshold (frozen)"),
+      h("div", { class: "tiles two" },
+        tile(f3(g.top_score), "best safe cosine", `needs ${tau} (frozen)`),
         meta.config.lexical_threshold == null ? null : tile(g.lexical_score == null ? "n/a" : f3(g.lexical_score), "lexical support", `passes at ${meta.config.lexical_threshold}${g.passed_by ? `; passed by ${g.passed_by}` : ""}${g.lexical && g.lexical.missing.length ? `; not in the chunk: ${g.lexical.missing.join(", ")}` : ""}`),
-        tile(f3(g.margin), "margin top1 − top2", "reported, not used: calibration showed it does not separate"),
-        tile(g.coverage == null ? "n/a" : f2(g.coverage), "question words found", "reported, not used (see Gate study)")),
+        ),
+      h("details", { class: "block" }, h("summary", {}, "Two more signals, reported but not used"),
+        h("div", { class: "tiles two", style: { padding: "0 16px 16px" } },
+          tile(f3(g.margin), "margin top1 − top2", "calibration showed it does not separate"),
+          tile(g.coverage == null ? "n/a" : f2(g.coverage), "question words found", "see the Gate study"))),
     ];
     if (r.safety_events.length) lines.push(h("div", { class: "err", role: "status" }, h("strong", {}, "Safety event. "), r.safety_events.map((e) => `Chunk ${e.chunk_id} contains an instruction for the assistant (“${e.matched}”). It was removed before the prompt was built and the answer was based only on the remaining evidence.`).join(" ")));
     return h("div", { class: "stack" }, lines);
@@ -202,16 +214,16 @@ export function mount(root, ctx) {
     stars.forEach((st, idx) => {
       const col = docs.indexOf(st.document_id); const pos = Number(st.chunk_id.split("-").pop()) || 0;
       const x = L + colW * (col + 0.5) + (pos - 0.5) * 18, hit = retrieved[st.chunk_id];
-      if (!hit) { svg.append(s("circle", { class: "s-dot", cx: x, cy: y(st.score), r: 4, style: { animationDelay: `${(idx % 7) * 0.6}s` } }, s("title", { text: `${st.chunk_id}: ${st.score.toFixed(3)}` }))); return; }
+      if (!hit) { svg.append(tip(s("circle", { class: "s-dot", cx: x, cy: y(st.score), r: 5, tabindex: "-1", style: { animationDelay: `${(idx % 7) * 0.6}s` } }), `${st.chunk_id}: cosine ${st.score.toFixed(3)} (not retrieved)`)); return; }
       const cls = hit.removed ? "removed" : hit.accepted ? "evidence" : "";
-      const g = s("g", { class: "s-rise", style: { animationDelay: `${hit.rank * 120}ms` } },
-        s("title", { text: `#${hit.rank} ${hit.chunk_id}: ${hit.dense_score.toFixed(3)}${hit.removed ? " (removed)" : ""}` }),
+      const g = s("g", { class: "s-rise", tabindex: "0", style: { animationDelay: `${hit.rank * 120}ms` } },
         s("circle", { class: `s-hit ${cls}`, cx: x, cy: y(hit.dense_score), r: 11 }),
         s("text", { x, y: y(hit.dense_score) + 4, "text-anchor": "middle", text: String(hit.rank), style: { fill: "var(--accent-ink)", fontWeight: "700" } }));
       if (hit.removed) g.append(s("path", { d: `M${x - 15} ${y(hit.dense_score) - 15} l30 30 M${x + 15} ${y(hit.dense_score) - 15} l-30 30`, stroke: "var(--bad)", "stroke-width": 2 }));
+      tip(g, `#${hit.rank} ${hit.chunk_id}: cosine ${hit.dense_score.toFixed(3)}${hit.removed ? " (removed: instruction inside)" : hit.accepted ? " (evidence)" : " (below the line)"}`);
       svg.append(g);
     });
     svg.append(s("line", { class: "horizon", x1: L, x2: W - R, y1: y(tau), y2: y(tau) }), s("text", { class: "horizon-label", x: W - R - 4, y: y(tau) - 6, "text-anchor": "end", text: `evidence line ${tau}` }));
-    return h("div", {}, svg, h("p", { class: "small muted" }, "Numbered stars are the retrieved chunks; faint stars are the rest of the corpus. Stars above the dashed line may become evidence; the attack chunk, when retrieved, is crossed out."));
+    return h("div", {}, h("div", { class: "sky-wrap" }, svg), h("p", { class: "small muted" }, "Numbered stars are the retrieved chunks; faint stars are the rest of the corpus. Stars above the dashed line may become evidence; the attack chunk, when retrieved, is crossed out."));
   }
 }

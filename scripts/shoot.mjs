@@ -1,5 +1,5 @@
 // Headless Chrome over CDP (no dependencies): screenshots each view at 1920/1440/1366/390, reports console errors,
-// CSP violations and horizontal overflow. LIVE=1 ticks the live-model box; ASK=... sets the question. usage: node scripts/shoot.mjs <baseUrl> <outDir> [theme] [views,comma]
+// CSP violations and horizontal overflow. SIZES=1440,390 limits widths; VIEWPORT=1 keeps the window height instead of the full page; LIVE=1 ticks the live-model box; ASK=... sets the question. usage: node scripts/shoot.mjs <baseUrl> <outDir> [theme] [views,comma]
 import { spawn } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
 
@@ -31,7 +31,8 @@ const waitFor = async (cond, ms = 90000) => { const t = Date.now(); while (Date.
 const setVal = (sel, v) => `(()=>{const e=document.querySelector(${JSON.stringify(sel)});const p=e.tagName==='TEXTAREA'?HTMLTextAreaElement.prototype:HTMLInputElement.prototype;Object.getOwnPropertyDescriptor(p,'value').set.call(e,${JSON.stringify(v)});e.dispatchEvent(new Event('input',{bubbles:true}));return true})()`;
 const clickText = (txt, sel = "button,a") => `(()=>{const e=[...document.querySelectorAll(${JSON.stringify(sel)})].find(x=>x.textContent.trim().startsWith(${JSON.stringify(txt)})&&!x.disabled);if(!e)return false;e.click();return true})()`;
 
-const SIZES = [[1920, 1080, "1920"], [1440, 900, "1440"], [1366, 768, "1366"], [390, 844, "390"]];
+const ALL_SIZES = [[1920, 1080, "1920"], [1440, 900, "1440"], [1366, 768, "1366"], [390, 844, "390"]];
+const SIZES = process.env.SIZES ? ALL_SIZES.filter((x) => process.env.SIZES.split(",").includes(x[2])) : ALL_SIZES;
 const VIEWS = (onlyViews ? onlyViews.split(",") : ["playground", "evaluation", "about"]);
 const ASK = process.env.ASK || "Which payment details must I include when reporting a duplicate charge?";
 const report = [];
@@ -55,7 +56,7 @@ for (const [w, hgt, tag] of SIZES) {
     else await sleep(700);
     const overflow = await ev(`document.documentElement.scrollWidth - window.innerWidth`);
     const height = await ev(`Math.ceil(document.documentElement.scrollHeight)`);
-    await send("Emulation.setDeviceMetricsOverride", { width: w, height: Math.min(height, 6000), deviceScaleFactor: 1, mobile: w < 500 });
+    if (!process.env.VIEWPORT) await send("Emulation.setDeviceMetricsOverride", { width: w, height: Math.min(height, 6000), deviceScaleFactor: 1, mobile: w < 500 });
     await sleep(300);
     const shot = await send("Page.captureScreenshot", { format: "png" });
     writeFileSync(`${out}/${view}-${tag}-${theme}.png`, Buffer.from(shot.data, "base64"));
