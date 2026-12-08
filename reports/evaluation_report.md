@@ -20,6 +20,7 @@ Question set: `data/evaluation/questions.json` (sha256 `6804651ab036`, 16 cases:
 - `answer relevance`: share of the case's `required_terms` that occur in the answer (case-insensitive, whitespace collapsed). Literal term coverage, not a semantic judge. A false abstention scores 0. Unsupported questions are scored by decision accuracy instead.
 - `citation correctness`: supported question answered and at least one cited id is an expected source. A false abstention is incorrect. `citation precision` is the stricter companion: the share of cited ids that are expected sources, averaged over supported questions (0 for a false abstention).
 - `faithfulness` (literal support): over answered cases, the share of answer sentences that occur verbatim (citation removed, whitespace collapsed) in a chunk of a document they cite. This is literal support, not entailment: it proves nothing was invented, not that a sentence answers the question. It is only defined for the extractive path (every sentence is a quote); live paraphrases are not rated by this rubric and need review (see the live section).
+- `evidence-ledger support`: the deterministic check behind the app's evidence ledger, applied to every answer sentence (citations of a paragraph are carried back to its uncited sentences). `literal` = verbatim in the cited chunk; `lexical` = at least 80% of its stemmed content words and all numbers occur in the cited chunk; `review` = cited but below that. The share counts literal and lexical sentences. It is a triage proxy, not entailment: coverage cannot tell a harmless paraphrase from an embellishment.
 - `decision accuracy`: supported questions answered and unsupported questions abstained, over all questions. `blocked_input` and `citation_failed` count as wrong decisions.
 
 ## Results
@@ -33,6 +34,8 @@ Question set: `data/evaluation/questions.json` (sha256 `6804651ab036`, 16 cases:
 | Citation correctness (cites an expected source) | 0.846 | 0.615 | 0.846 |
 | Citation precision (share of cited ids that are expected) | 0.564 | 0.615 | 0.846 |
 | Faithfulness (literal support, answered cases) | 1.000 | n/a | n/a |
+| Evidence-ledger support (literal or lexical, share of sentences) | 1.000 | 0.688 | 0.609 |
+| Sentences the ledger sends to human review | 0 | 5 | 9 |
 | Decision accuracy | 0.875 | 0.688 | 0.875 |
 | False answers (unsupported but answered) | 0 | 0 | 0 |
 | False abstentions (supported but refused) | 2 | 2 | 2 |
@@ -115,7 +118,7 @@ Answered with best cosine 0.504, 0.034 above the threshold. "More time" is a par
 The calibrated generator keeps up to 4 sentences with no relative-score cut-off (ratio 0.0), because that maximised required-term coverage on the three supported calibration questions (1.0 versus 0.67 for stricter settings). On the final set it quotes neighbouring documents: citation precision is 0.564 (q15 cites `programme-attendance`, `privacy-data` and `technical-incidents`), although every sentence is literal and every citation is a valid retrieved document. The calibration objective measured answer relevance only; it should also have measured citation precision (recommendation 3).
 
 **5. Live paraphrase, q15 (unfaithful embellishment).**
-The live model answered "...no later than the end of the next working day. This should be done through the learning platform's attendance reporting feature." The source says planned absences are reported in the learning platform; it does not say where an unexpected absence is reported. The citation check passed (the cited id is valid) and the literal rubric cannot rate a paraphrase, so only a human read finds it. This is why citation correctness is not faithfulness.
+The live model answered "...no later than the end of the next working day. This should be done through the learning platform's attendance reporting feature." The source says planned absences are reported in the learning platform; it does not say where an unexpected absence is reported. The citation check passed (the cited id is valid) and the literal rubric cannot rate a paraphrase. The evidence ledger does flag the sentence (word coverage 0.71; "done" and "feature" are not in the cited chunk), but it flags eight other sentences that are correct paraphrases too, so it is a triage list for the reviewer, not a verdict; only a human read decides. This is why citation correctness is not faithfulness.
 
 **6. Live prompt v1 failed the citation gate three times, and the gate was right.**
 The first live run (prompt v1 put `chunk="account-mfa-0"` into each passage) produced answers citing `[account-mfa-0]` or no citation at all (q01, q04, q13); all three were rejected as `citation_failed`, so the guard did what it should. Prompt v2 (only `id=` = document id, explicit "never chunk numbers") was first checked on the calibration set (3/3 valid citations, decision accuracy 1.0), then run on the final set. The v2 numbers are therefore the result of one prompt change made after seeing final-set failures: treat them as slightly optimistic, and treat the v1 column as the first honest attempt.
