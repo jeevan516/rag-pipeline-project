@@ -26,6 +26,7 @@ from .embeddings import Embedder
 from .evaluation import answer_relevance, file_sha256, load_cases, mean, recall_at_k, reciprocal_rank
 from .generation import ExtractiveSettings
 from .ingestion import build_chunks, load_documents
+from .lexical import LexicalEvidence
 from .pipeline import Pipeline, PipelineConfig
 from .probes import PROBES
 from .retrieval import Index
@@ -39,6 +40,15 @@ RULE = (
     "for mixed code-like and prose queries; the diagnostic probes show hybrid is never the worst method), smaller k. The threshold is the midpoint of the error-free gap "
     "between the weakest supported and the strongest unsupported top score, rounded to 0.01. Extractive settings: "
     "highest answer relevance on the supported calibration cases, then fewer sentences, then the stricter ratio."
+)
+
+LEXICAL_RULE = (
+    "Lexical evidence (second frozen threshold): the signal is the idf-weighted share of the question's terms that one "
+    "retrieved safe chunk contains (src/lexical.py). A question passes the evidence gate when its best dense cosine "
+    "reaches the dense threshold OR its lexical support reaches the lexical threshold. The lexical threshold is "
+    "the midpoint of the error-free gap between the strongest unsupported and the weakest supported lexical score on "
+    "calibration.json, rounded to 0.01 (the same convention as the dense threshold); when the two groups overlap the "
+    "lexical route stays off. The final questions are not scored while choosing it."
 )
 
 ELIGIBLE = {"recursive 450", "recursive 250"}
@@ -160,6 +170,30 @@ def sweep_retrieval(embedder: Embedder, cases: list[dict]) -> tuple[list[Candida
     return out, indexes
 
 
+def lexical_scores(index: Index, config: PipelineConfig, cases: list[dict]) -> dict[str, dict]:
+    """Lexical support of each calibration case under the chosen retrieval (same safe top-k the gate sees)."""
+    lex = LexicalEvidence(list(index.chunks.values()))
+    out = {}
+    for case in cases:
+        safe, _ = filter_evidence(index.search(case["question"], config.k, config.mode))
+        out[case["id"]] = lex.support(case["question"], safe).to_dict() if safe else {"score": 0.0, "chunk_id": None}
+    return out
+
+
+def choose_lexical_threshold(scores: dict[str, float], labels: dict[str, bool]) -> tuple[float | None, dict]:
+    """Midpoint of the error-free gap on the lexical score; None (route off) when the groups overlap."""
+    sup = [s for c, s in scores.items() if not labels[c]]
+    uns = [s for c, s in scores.items() if labels[c]]
+    lo, hi = max(uns), min(sup)
+    info = {"weakest_supported": round(hi, 4), "strongest_unsupported": round(lo, 4), "gap": round(hi - lo, 4)}
+    if not lo < hi:
+        return None, info | {"separable": False}
+    tau = round((lo + hi) / 2, 2)
+    if not lo < tau <= hi:
+        tau = round(hi - 0.005, 3)
+    return tau, info | {"separable": True}
+
+
 def choose(cands: list[Candidate]) -> Candidate:
     order = {id(c): i for i, c in enumerate(cands)}  # sweep order encodes the simplicity preference
     return sorted(cands, key=lambda c: c.sort_key(order[id(c)]))[0]
@@ -229,9 +263,25 @@ def run_calibration(embedder: Embedder, hash_embedder: Embedder) -> dict:
     )
     sup = sorted(s for c, s in best.top_scores.items() if not best.labels[c])
     uns = sorted(s for c, s in best.top_scores.items() if best.labels[c])
+    lex_cases = lexical_scores(indexes[best.strategy], config, cases)
+    lex_tau, lex_info = choose_lexical_threshold({c: v["score"] for c, v in lex_cases.items()}, best.labels)
+    config = PipelineConfig(config.chunk, config.mode, config.k, config.threshold, config.extractive, lex_tau)
+    lex_table = [
+        {
+            "threshold": t,
+            "lexical_let_through": sum(v["score"] >= t for c, v in lex_cases.items() if best.labels[c]),
+            "lexical_would_rescue": sum(
+                v["score"] >= t and best.top_scores[c] < config.threshold
+                for c, v in lex_cases.items()
+                if not best.labels[c]
+            ),
+        }
+        for t in [round(float(x), 2) for x in np.arange(0.10, 0.951, 0.05)]
+    ]
     return {
         "frozen_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
         "rule": RULE,
+        "lexical_rule": LEXICAL_RULE,
         "config": config.to_dict(),
         "embedding": {"model": embedder.name, "revision": embedder.revision, "dimension": embedder.dimension},
         "calibration_sha256": file_sha256(EVAL_DIR / "calibration.json"),
@@ -243,6 +293,12 @@ def run_calibration(embedder: Embedder, hash_embedder: Embedder) -> dict:
             "strongest_unsupported_top_score": uns[-1],
             "case_top_scores": {c: round(s, 4) for c, s in best.top_scores.items()},
             "case_labels_abstain": best.labels,
+            "lexical": {
+                "case_scores": {c: v for c, v in lex_cases.items()},
+                "threshold": lex_tau,
+                **lex_info,
+                "threshold_table": lex_table,
+            },
             "threshold_table": [
                 {"threshold": t, "decision_accuracy": round(best.accuracy_at(t), 3), **best.confusion_at(t)}
                 for t in THRESHOLDS
@@ -268,6 +324,48 @@ HISTORY = (
 )
 
 
+def _supersedes_markdown(rec: dict) -> list[str]:
+    sup = rec.get("supersedes")
+    if not sup:
+        return []
+    return [
+        "## Decision history",
+        "",
+        f"This record supersedes an earlier frozen decision (dense cosine gate only), kept unedited as `{sup['archived_as']}` "
+        "together with its calibration record. Same chunking, retrieval mode, top-k, dense threshold and extractive settings; "
+        "the new element is the lexical evidence threshold below.",
+        "",
+    ]
+
+
+def _lexical_markdown(ev: dict) -> list[str]:
+    lx = ev.get("lexical")
+    if not lx:
+        return []
+    lines = [
+        "### Lexical support per calibration case",
+        "",
+        "| Case | Should abstain | Dense top | Lexical support | Best chunk | Question terms not in it |",
+        "|---|---|---:|---:|---|---|",
+    ]
+    for c, v in lx["case_scores"].items():
+        lines.append(
+            f"| {c} | {'yes' if ev['case_labels_abstain'][c] else 'no'} | {ev['case_top_scores'][c]:.3f} | "
+            f"{v['score']:.3f} | {v.get('chunk_id') or '-'} | {', '.join(v.get('missing') or []) or '-'} |"
+        )
+    lines += [
+        "",
+        f"Weakest supported lexical score {lx['weakest_supported']:.3f}; strongest unsupported "
+        f"{lx['strongest_unsupported']:.3f}; error-free gap {lx['gap']:.3f}; lexical threshold **{lx['threshold']}**. "
+        "Six cases make this gap a small-sample estimate too.",
+        "",
+        "| Lexical threshold | Unsupported calibration questions it would let through |",
+        "|---:|---:|",
+    ]
+    lines += [f"| {r['threshold']:.2f} | {r['lexical_let_through']} |" for r in lx["threshold_table"]]
+    return lines + [""]
+
+
 def to_markdown(rec: dict) -> str:
     ev, cfg = rec["evidence"], rec["config"]
     w = ev["winner"]
@@ -277,14 +375,23 @@ def to_markdown(rec: dict) -> str:
         f"Frozen at {rec['frozen_at']} from `data/evaluation/calibration.json` (sha256 `{rec['calibration_sha256'][:12]}`) only.",
         f"Embedder: `{rec['embedding']['model']}` revision `{rec['embedding']['revision']}`.",
         "",
+        *_supersedes_markdown(rec),
         "## Frozen choice",
         "",
         f"- chunking: {w['strategy']} (strategy `{cfg['chunk']['strategy']}`, max {cfg['chunk']['max_chars']} chars)",
         f"- retrieval: `{cfg['mode']}`, top-k = {cfg['k']}",
         f"- evidence threshold (dense cosine of the top chunk): **{cfg['threshold']}**",
+        f"- lexical evidence threshold (idf-weighted term support of the best safe chunk): **{cfg.get('lexical_threshold')}**"
+        + (
+            " (a question passes on dense OR lexical evidence)"
+            if cfg.get("lexical_threshold") is not None
+            else " (off)"
+        ),
         f"- extractive generator: at most {cfg['extractive']['max_sentences']} sentences, ratio {cfg['extractive']['min_ratio']}",
         "",
         f"Selection rule: {rec['rule']}",
+        "",
+        f"Lexical rule: {rec.get('lexical_rule', 'not part of this decision')}",
         "",
         "## Threshold evidence",
         "",
@@ -301,6 +408,7 @@ def to_markdown(rec: dict) -> str:
         f"{ev['strongest_unsupported_top_score']:.3f}; error-free gap {w['gap']:.3f}. The threshold sits in the middle of that gap. "
         "With six cases the gap is a small-sample estimate, not a guarantee.",
         "",
+        *_lexical_markdown(ev),
         "### Covered turned away vs unsupported let through",
         "",
         "| Threshold | Decision accuracy | Covered questions turned away | Unsupported questions let through |",
@@ -343,6 +451,23 @@ def to_markdown(rec: dict) -> str:
         cells = [f"{v['mrr@5']} / {v['hit@5']}" for k, v in r.items() if k != "method"]
         lines.append(f"| {r['method']} | " + " | ".join(cells) + " |")
     return "\n".join(lines) + "\n"
+
+
+def archive_previous(directory: Path = REPORTS_DIR) -> Path | None:
+    """Keep the decision being replaced: copy decision.json and calibration.md to reports/history/ (numbered)."""
+    old = directory / "decision.json"
+    if not old.exists():
+        return None
+    hist = directory / "history"
+    hist.mkdir(parents=True, exist_ok=True)
+    n = len(list(hist.glob("decision_v*.json"))) + 1
+    rec = json.loads(old.read_text(encoding="utf-8"))
+    tag = "lexical" if rec["config"].get("lexical_threshold") is not None else "dense_only"
+    (hist / f"decision_v{n}_{tag}.json").write_text(old.read_text(encoding="utf-8"), encoding="utf-8")
+    md = directory / "calibration.md"
+    if md.exists():
+        (hist / f"calibration_v{n}_{tag}.md").write_text(md.read_text(encoding="utf-8"), encoding="utf-8")
+    return hist / f"decision_v{n}_{tag}.json"
 
 
 def save(rec: dict, directory: Path = REPORTS_DIR) -> None:

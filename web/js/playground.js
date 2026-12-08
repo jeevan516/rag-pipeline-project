@@ -108,9 +108,14 @@ export function mount(root, ctx) {
     const verdict = g.passed ? badge("Evidence accepted", "good", "✓") : badge("Refused: not enough evidence", "warn", "○");
     const lines = [
       h("div", { class: "verdict" }, verdict),
-      h("p", {}, g.passed ? `The best safe chunk scores ${f3(g.top_score)}, at or above the line ${tau}, so its top-${meta.config.k} neighbours go to the generator.` : (r.reason || "No chunk passed.")),
+      h("p", {}, g.passed
+        ? (g.passed_by === "lexical"
+          ? `The best safe cosine ${f3(g.top_score)} is below the line ${tau}, but the lexical support ${f3(g.lexical_score)} reaches ${meta.config.lexical_threshold}: the question's rare words are in the retrieved text. Its top-${meta.config.k} neighbours go to the generator.`
+          : `The best safe chunk scores ${f3(g.top_score)}, at or above the line ${tau}, so its top-${meta.config.k} neighbours go to the generator.`)
+        : (r.reason || "No chunk passed.")),
       h("div", { class: "tiles" },
         tile(f3(g.top_score), "best safe cosine"), tile(String(tau), "evidence threshold (frozen)"),
+        meta.config.lexical_threshold == null ? null : tile(g.lexical_score == null ? "n/a" : f3(g.lexical_score), "lexical support", `passes at ${meta.config.lexical_threshold}${g.passed_by ? `; passed by ${g.passed_by}` : ""}${g.lexical && g.lexical.missing.length ? `; not in the chunk: ${g.lexical.missing.join(", ")}` : ""}`),
         tile(f3(g.margin), "margin top1 − top2", "reported, not used: calibration showed it does not separate"),
         tile(g.coverage == null ? "n/a" : f2(g.coverage), "question words found", "reported, not used (see Gate study)")),
     ];

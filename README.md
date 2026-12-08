@@ -15,12 +15,14 @@ report says how well that works, where it fails and what to change before real c
 |---|---:|---:|
 | recall@3 / HitRate@3 | 0.962 / 1.000 | 0.962 / 1.000 |
 | MRR@3 | 1.000 | 1.000 |
-| Answer relevance (required-term coverage) | 0.846 | 0.654 |
-| Faithfulness | 1.000 literal support | not rated automatically; manual review 10/11 |
-| Decision accuracy | 0.875 | 0.875 |
+| Answer relevance (required-term coverage) | 0.923 (was 0.846) | 0.654 (unchanged) |
+| Faithfulness | 1.000 literal support | not rated automatically; manual review 10/12 |
+| Decision accuracy | 0.938 (was 0.875) | 0.938 (was 0.875) |
 
-Two supported questions (the HTTP 429 rule and the token-privacy rule) are refused because the single dense-score
-gate is too strict for them; no unsupported question was answered. See the report for why and what to do about it.
+The evidence gate passes a question on the dense cosine OR on lexical support (follow-up 1). That fixed the HTTP 429
+question (q07) and added no false answer; the token-privacy question (q09) is still refused: it is a paraphrase, and
+word overlap (0.475 against a 0.59 line chosen on calibration only) does not reach it. The first frozen decision (dense
+cosine only, decision accuracy 0.875) is kept in `reports/history/`; the report has the before/after table.
 
 ## Run it from a fresh clone
 
@@ -40,13 +42,13 @@ uv run ruff check . && uv run ruff format --check .
 
 Optional live generation: copy `.env.example` to `.env`, set `GROQ_API_KEY` (never commit `.env`), then
 `uv run python -m src evaluate --live` or `ask --live`. Without a key everything runs on the deterministic extractive path.
-`python -m src calibrate --refreeze` replaces the frozen decision; it is the only way to change it.
+`python -m src calibrate --refreeze` replaces the frozen decision (the old one is archived to `reports/history/` first); it is the only way to change it.
 
 ## How it works
 
 ```
 question -> [1 input check] -> hybrid retrieval (BM25 + MiniLM, RRF) top-3
-         -> [2 evidence gate: attack chunks removed, best cosine >= 0.47]
+         -> [2 evidence gate: attack chunks removed; best cosine >= 0.47 OR lexical support >= 0.59]
          -> [3 strict prompt / extractive generator] -> [4 citation + number + output check] -> answer
 ```
 
@@ -57,6 +59,7 @@ Outcomes: `answered`, `blocked_input`, `insufficient_evidence`, `citation_failed
 | Load, heading/paragraph-aware chunking, metadata | `src/ingestion.py` |
 | Qdrant local index, BM25, hybrid RRF, filters | `src/retrieval.py`, `src/embeddings.py` |
 | Gates, statuses, request log | `src/pipeline.py`, `src/safety.py` |
+| Lexical evidence (idf-weighted term support) | `src/lexical.py` |
 | Extractive and Groq generation, citation check | `src/generation.py` |
 | Calibration and frozen decision | `src/calibration.py` |
 | Metrics, report | `src/evaluation.py`, `src/reporting.py` |

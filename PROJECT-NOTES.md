@@ -11,23 +11,23 @@ _Last updated: 8 Dec 2026_
 ## Approach
 1. **M1, corpus and index:** 10 articles, 15 chunks (heading and paragraph aware, at most 450 characters); every source file hashed in `storage/index_manifest.json`; the supplied `data/` files are pinned by a hash test.
 2. **Calibration first:** chunking (recursive 450 and 250, whole document and fixed windows as baselines), retrieval (dense, BM25, hybrid) and top-k were compared on the six calibration questions plus eight author-written probes. The rule is written down before the result (accuracy, then recall, then MRR, then a preference order) and the choice was frozen in `reports/decision.json` with the SHA-256 of both label files. `calibrate --check` is a regression gate in CI.
-3. **M2, cited QA with four gates:** input check, evidence gate (injection chunks removed, best dense cosine at least 0.47), strict prompt, citation / number / output check. Four statuses: answered, blocked_input, insufficient_evidence, citation_failed. Extractive default (no key); Groq optional.
+3. **M2, cited QA with four gates:** input check, evidence gate (injection chunks removed, best dense cosine at least 0.47 OR lexical support at least 0.59), strict prompt, citation / number / output check. Four statuses: answered, blocked_input, insufficient_evidence, citation_failed. Extractive default (no key); Groq optional.
 4. **M3, evaluation:** all 16 final questions, no-key and live (prompt v2 and the first prompt v1 run, kept for honesty), with recall, HitRate, MRR, answer relevance, citation correctness and precision, literal faithfulness, an evidence-ledger support rate and decision accuracy.
 5. **Extras, each its own PR:** evidence ledger, gate study (margin and applicability signals), threshold lab, attack gallery, reviewer approve/flag log, MLflow experiment, Methods tab, Docker and monitoring.
 
 ## Results
 | Check | Result |
 |---|---|
-| Frozen choice | recursive 450, hybrid, top-3, threshold 0.47 (midpoint of the 0.44 to 0.50 gap) |
+| Frozen choice | recursive 450, hybrid, top-3, dense threshold 0.47 (midpoint of the 0.44 to 0.50 gap) OR lexical support 0.59 (midpoint of the 0.569 to 0.614 gap, calibration only; first decision archived in `reports/history/`) |
 | recall@3 / HitRate@3 / MRR@3 (final, 16 questions) | 0.962 / 1.000 / 1.000 (both modes) |
-| Decision accuracy | 0.875 (no key), 0.875 (live v2), 0.688 (live v1) |
+| Decision accuracy | 0.938 (no key), 0.938 (live v2), 0.688 (live v1); before the lexical route 0.875 / 0.875 |
 | False answers (unsupported but answered) | 0 in every run |
-| False abstentions | 2: q07 (HTTP 429) and q09 (tokens to a model) |
+| False abstentions | 1: q09 (tokens to a model); q07 (HTTP 429) fixed by the lexical route (support 0.896) |
 | Faithfulness | 1.000 literal (extractive); live paraphrases go through the ledger: 0.609, 9 sentences for human review |
 | Citation failures | 0 (v2), 3 (v1: the model cited chunk ids; the gate rejected them) |
 | Tests / CI | 111 tests offline (hashing embedder), ruff clean, GitHub Actions green on every PR |
 
-Honest caveats: 16 questions is a teaching fixture, one question moves a metric by about 0.06. q07 and q09 are real failures of the single dense-score gate (a status code embeds weakly), not tuning accidents; the report says so and the labels were not changed. Where I disagree with a label (q09, q13 second sources, literal required terms) is listed in the report.
+Honest caveats: 16 questions is a teaching fixture, one question moves a metric by about 0.06. q07 and q09 were real failures of the single dense-score gate (a status code embeds weakly), not tuning accidents; the lexical route fixed q07, q09 is a paraphrase that word overlap cannot reach (0.475 < 0.59) and was left refused rather than re-tuned on final labels. Labels were not changed. Where I disagree with a label (q09, q13 second sources, literal required terms) is listed in the report.
 
 ## Decisions
 - **Calibration before evaluation, frozen with hashes.** The final questions were never scored while choosing settings. Two rule revisions made during calibration are disclosed in `reports/calibration.md` (eligibility for real splitters, then a preference order after ties).
@@ -40,7 +40,7 @@ Honest caveats: 16 questions is a teaching fixture, one question moves a metric 
 Decision record plus check gate, guard patterns with Unicode folding, evidence-phrase boundary check, hybrid RRF and citation validation: from the author's rag-lab and Vector-databases-and-rag-pipelines projects and the OWASP LLM prompt-injection cheat sheet.
 
 ## Future engineering
-- Add lexical evidence (BM25 or exact-token) to the evidence gate and calibrate it on 15 to 20 harder cases, then re-freeze with `--refreeze`.
+- Calibrate the lexical gate on 15 to 20 harder cases (paraphrases, nearby unsupported questions) and add semantic evidence (re-ranker or query rewrite) for q09-type paraphrases; re-freeze with `--refreeze`.
 - Claim-level entailment check before any live paraphrase is trusted; keep the reviewer log as the feedback loop.
 - Calibrate generator settings on citation precision, enlarge the benchmark.
 
@@ -57,4 +57,5 @@ docker compose up -d --no-build     # container (build the image once first)
 ```
 
 ## Update log
+- 8 Dec 2026: follow-up 1, lexical evidence in the evidence gate (`src/lexical.py`, second frozen threshold 0.59, old decision archived to `reports/history/`). Final split re-scored once: accuracy 0.875 -> 0.938, q07 now answered, no false answer, q09 still refused.
 - 8 Dec 2026: milestones M1 to M3, CI, web app (PRs 1 to 12), evidence ledger, gate study, MLflow, threshold lab, attack gallery, reviewer log, Methods tab. Docker image built (CPU torch, 868 MB on disk), container on :8823 answering with security headers and a read-only root filesystem. First healthcheck sent no Host header and the host allow-list answered 400, so the probe now sends `Host: 127.0.0.1` (same lesson as the Vector-databases stack).

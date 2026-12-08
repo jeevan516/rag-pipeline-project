@@ -41,7 +41,7 @@ export function mount(root) {
       h("div", { class: "card stack" },
         h("div", { class: "row" }, h("label", { for: "tau", class: "strong" }, "Evidence threshold"), readout, reset, snap),
         slider,
-        h("p", { id: "tau-help", class: "small muted" }, "A question is answered when the best cosine among its safe retrieved chunks is at or above the line. Arrow keys move it by 0.01."),
+        h("p", { id: "tau-help", class: "small muted" }, "A question is answered when the best cosine among its safe retrieved chunks is at or above the line. Arrow keys move it by 0.01. This lab shows the dense route only: the real gate also lets a question through on lexical support alone (see the Playground), which is why q07 is answered in the app although it sits below the line here."),
         h("div", { class: "row" }, h("span", { class: "small muted" }, "Show:"), seg)),
       plot, summary, table,
       h("p", { class: "small muted" }, "The frozen number was chosen on the six calibration questions only. The final questions are shown here after the fact so you can see how it behaves; they were not used to choose it, and moving the line to suit them would be tuning on the exam."));

@@ -30,6 +30,7 @@ from .generation import (
     literal_support,
 )
 from .ledger import LedgerEntry, build_ledger
+from .lexical import LexicalEvidence
 from .retrieval import Index
 from .safety import check_input, filter_evidence, scan_output
 
@@ -45,13 +46,23 @@ class PipelineConfig:
     k: int = 3
     threshold: float = 0.47  # minimum dense cosine of a chunk to count as evidence
     extractive: ExtractiveSettings = ExtractiveSettings()
+    # Minimum lexical support (idf-weighted share of the question's terms in one safe chunk) that lets a question pass
+    # even when the dense cosine is below ``threshold``. None = lexical evidence off (the first frozen decision).
+    lexical_threshold: float | None = None
 
     def to_dict(self) -> dict:
         return asdict(self)
 
     @classmethod
     def from_dict(cls, d: dict) -> PipelineConfig:
-        return cls(ChunkConfig(**d["chunk"]), d["mode"], d["k"], d["threshold"], ExtractiveSettings(**d["extractive"]))
+        return cls(
+            ChunkConfig(**d["chunk"]),
+            d["mode"],
+            d["k"],
+            d["threshold"],
+            ExtractiveSettings(**d["extractive"]),
+            d.get("lexical_threshold"),
+        )
 
 
 @dataclass
@@ -97,6 +108,7 @@ class Pipeline:
         self.live = live_generator
         self.extractive = ExtractiveGenerator(index.embedder, self.config.extractive)
         self.log_path = log_path
+        self.lexical = LexicalEvidence(list(index.chunks.values()))
 
     def answer(
         self,
@@ -110,7 +122,16 @@ class Pipeline:
         """Run one question through all gates. ``generator`` overrides the generator (used by the attack gallery)."""
         started = time.perf_counter()
         cfg = self.config
-        gate = {"threshold": cfg.threshold, "top_score": None, "passed": False, "margin": None, "coverage": None}
+        gate = {
+            "threshold": cfg.threshold,
+            "top_score": None,
+            "passed": False,
+            "margin": None,
+            "coverage": None,
+            "lexical_threshold": cfg.lexical_threshold,
+            "lexical_score": None,
+            "passed_by": None,  # dense | lexical | None
+        }
 
         verdict = check_input(question)
         if not verdict.ok:
@@ -123,13 +144,19 @@ class Pipeline:
         safe, events = filter_evidence(hits)
         safe_ids = {h.chunk.chunk_id for h in safe}
         best = max((h.dense_score or 0.0 for h in safe), default=None)
-        passed = best is not None and best >= cfg.threshold
+        dense_ok = best is not None and best >= cfg.threshold
+        lex = self.lexical.support(question, safe)
+        lexical_ok = cfg.lexical_threshold is not None and bool(safe) and lex.score >= cfg.lexical_threshold
+        passed = dense_ok or lexical_ok
         # Gate 2 is decided by the best cosine among the safe top-k chunks. When it passes, every safe top-k chunk goes
         # into the context: the paragraph that holds the answer can score lower than a neighbour that shares its topic.
         accepted = safe if passed else []
         gate.update(
             top_score=None if best is None else round(best, 4),
             passed=passed,
+            passed_by="dense" if dense_ok else ("lexical" if lexical_ok else None),
+            lexical_score=round(lex.score, 4) if safe else None,
+            lexical=lex.to_dict() if safe else None,
             margin=round(
                 sorted((h.dense_score for h in safe), reverse=True)[0]
                 - sorted((h.dense_score for h in safe), reverse=True)[1],
@@ -150,6 +177,11 @@ class Pipeline:
                 "no retrieved chunk passed the safety filter"
                 if not safe
                 else f"top similarity {gate['top_score']:.3f} is below the evidence threshold {cfg.threshold:.2f}"
+                + (
+                    f" and lexical support {lex.score:.3f} is below {cfg.lexical_threshold:.2f}"
+                    if cfg.lexical_threshold is not None
+                    else ""
+                )
             )
             return self._finish(result, started, document_ids, section)
 
