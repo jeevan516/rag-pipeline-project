@@ -10,6 +10,13 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 
+def _normalised(path: Path) -> bytes:
+    """Line endings differ between Windows checkouts and Linux CI; compare LF-normalised bytes."""
+    return path.read_bytes().replace(b"
+", b"
+")
+
+
 EXPECTED = {
     "data/evaluation/calibration.json": "d7fae5b169f3bb1b10ac42952e9fe6832f0ed542d91aa3049b63685e3cf87366",
     "data/evaluation/questions.json": "6804651ab03693043ba5d000e1ae21d778c8d9994db9930d0fecbd4fb2b56770",
@@ -28,7 +35,7 @@ EXPECTED = {
 
 def test_supplied_files_are_unchanged():
     for rel, digest in EXPECTED.items():
-        assert hashlib.sha256((ROOT / rel).read_bytes()).hexdigest() == digest, rel
+        assert hashlib.sha256(_normalised(ROOT / rel)).hexdigest() == digest, rel
 
 
 def test_no_extra_files_in_data():
