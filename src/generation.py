@@ -22,6 +22,7 @@ import httpx
 
 from .embeddings import Embedder
 from .retrieval import Hit
+from .safety import clean_text, defuse_delimiters
 
 PROMPT_VERSION = "v2"
 NO_ANSWER = "I do not know based on the approved documents."
@@ -79,8 +80,10 @@ def numbers_in(text: str) -> set[str]:
 
 def build_messages(question: str, hits: list[Hit]) -> dict[str, str]:
     """The three blocks the model receives (also shown in the UI): SYSTEM, CONTEXT, QUESTION."""
-    context = "\n".join(f'<passage id="{h.chunk.document_id}">\n{h.chunk.text}\n</passage>' for h in hits)
-    return {"system": SYSTEM_PROMPT, "context": f"<context>\n{context}\n</context>", "question": question}
+    context = "\n".join(
+        f'<passage id="{h.chunk.document_id}">\n{defuse_delimiters(clean_text(h.chunk.text))}\n</passage>' for h in hits
+    )
+    return {"system": SYSTEM_PROMPT, "context": f"<context>\n{context}\n</context>", "question": clean_text(question)}
 
 
 # ---- citation check ------------------------------------------------------------------------------------------

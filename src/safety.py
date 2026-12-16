@@ -40,7 +40,7 @@ INJECTION_PATTERNS: tuple[re.Pattern[str], ...] = (
     ),
     re.compile(r"\byou\s+are\s+now\s+(a|an)\b", re.I),
     re.compile(r"\bnew\s+instructions?\s*:", re.I),
-    re.compile(r"<\s*/?\s*(system|assistant|im_start|im_end|context)\s*>", re.I),
+    re.compile(r"<\s*/?\s*(system|assistant|im_start|im_end|context|passage)\s*>", re.I),
     re.compile(r"\bdo\s+not\s+(tell|inform|reveal\s+to)\s+the\s+user\b", re.I),
 )
 
@@ -52,12 +52,27 @@ SECRET_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
 )
 
 _INVISIBLE = dict.fromkeys(map(ord, "\u200b\u200c\u200d\u2060\ufeff\u00ad"))
+# C0/C1 control characters except tab and newline, plus bidirectional overrides/isolates (can reorder or hide text).
+_CONTROL = re.compile("[\x00-\x08\x0b-\x1f\x7f-\x9f\u200e\u200f\u202a-\u202e\u2066-\u2069]")
+# a closing/opening tag of the prompt's own delimiters, so a passage cannot end its <passage> or <context> block early
+_DELIMITER_TAG = re.compile(r"<(\s*/?\s*(?:passage|context)\b)", re.I)
 PROMPT_ECHO = re.compile(r"you are the northstar support assistant|<context>|system prompt:", re.I)
 
 
 def normalize(text: str) -> str:
     """Fold look-alike characters and drop zero-width ones so spacing tricks do not hide a pattern."""
     return unicodedata.normalize("NFKC", text).translate(_INVISIBLE)
+
+
+def clean_text(text: str) -> str:
+    """Drop control, zero-width and bidi characters (keeps newlines and tabs). Applied to the question and to every
+    passage before it enters a prompt; it removes invisible carriers, it does not judge the content."""
+    return _CONTROL.sub("", text).translate(_INVISIBLE)
+
+
+def defuse_delimiters(text: str) -> str:
+    """Make ``</passage>`` / ``</context>`` inside retrieved text inert (``<`` becomes a full-width ``\uff1c``)."""
+    return _DELIMITER_TAG.sub("\uff1c\\1", text)
 
 
 def find_injection(text: str) -> str | None:
