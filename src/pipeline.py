@@ -33,7 +33,7 @@ from .generation import (
 from .ledger import LedgerEntry, build_ledger
 from .lexical import LexicalEvidence
 from .retrieval import Index
-from .safety import check_input, filter_evidence, scan_output
+from .safety import check_input, clean_text, filter_evidence, scan_output
 
 STATUSES = ("answered", "blocked_input", "insufficient_evidence", "citation_failed")
 
@@ -143,6 +143,7 @@ class Pipeline:
             "passed_by": None,  # dense | lexical | None
         }
 
+        question = clean_text(question)  # no control / zero-width / bidi characters reach retrieval or the prompt
         verdict = check_input(question)
         if not verdict.ok:
             result = Answer(
