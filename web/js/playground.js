@@ -1,5 +1,5 @@
 import { reviewControls } from "./review.js";
-import { api } from "./api.js";
+import { api, isDemo } from "./api.js";
 import { badge, clear, f2, f3, h, s, scanner, skeleton, statusBadge, tip, withCitations } from "./ui.js";
 import { flow } from "./flow.js";
 
@@ -12,20 +12,21 @@ export function mount(root, ctx) {
   const state = { busy: false };
 
   // ---- card 1: ask + input check ----
-  const textarea = h("textarea", { id: "q", maxlength: String(meta.limits.max_question_chars), placeholder: "Ask a support question, e.g. How long does a password reset link last?", "aria-describedby": "q-count" });
+  const textarea = h("textarea", { id: "q", readonly: isDemo(), maxlength: String(meta.limits.max_question_chars), placeholder: "Ask a support question, e.g. How long does a password reset link last?", "aria-describedby": "q-count" });
   const counter = h("span", { class: "counter", id: "q-count", "aria-live": "off" }, `0 / ${meta.limits.max_question_chars}`);
-  const live = h("input", { type: "checkbox", id: "live", disabled: !meta.live_available });
+  const demo = isDemo();
+  const live = h("input", { type: "checkbox", id: "live", disabled: demo || !meta.live_available, checked: demo });
   const askBtn = h("button", { class: "btn", type: "submit" }, "Ask");
   const inputVerdict = h("div", { class: "small muted", "aria-live": "polite" }, "The input check runs first: a question that tries to override the rules never reaches retrieval.");
   const chips = h("div", { class: "chips", role: "group", "aria-labelledby": "ex-h" },
-    meta.samples.map((sm) => h("button", { class: "chip", type: "button", onclick: () => { textarea.value = sm.question; updateCount(); textarea.focus(); } }, sm.label, h("span", { class: "k" }, sm.kind))));
+    meta.samples.map((sm) => h("button", { class: "chip", type: "button", onclick: () => { textarea.value = sm.question; updateCount(); if (demo) run(); else textarea.focus(); } }, sm.label, h("span", { class: "k" }, sm.kind))));
   const form = h("form", { class: "stack", autocomplete: "off" },
     h("label", { for: "q" }, "Your question"), textarea,
 
     h("div", { class: "row" },
-      h("label", { class: "check", for: "live" }, live, meta.live_available ? `Use the live model (${meta.live_model})` : "Live model off (no key): extractive answers"),
+      h("label", { class: "check", for: "live" }, live, demo ? `Recorded with the live model (${meta.live_model})` : meta.live_available ? `Use the live model (${meta.live_model})` : "Live model off (no key): extractive answers"),
       counter),
-    h("div", { class: "row" }, askBtn, h("span", { class: "small muted" }, "Ctrl + Enter also works")),
+    demo ? h("p", { class: "small muted", id: "demo-note" }, "Free text is off in this demo: it needs the local model and index; see the repo. Pick an example above to replay its recorded real run.") : h("div", { class: "row" }, askBtn, h("span", { class: "small muted" }, "Ctrl + Enter also works")),
     inputVerdict);
   const askCard = h("section", { class: "card span-4", "aria-labelledby": "h-ask" },
     h("h2", { id: "h-ask" }, h("span", { class: "step-no" }, "1"), "Ask"), form

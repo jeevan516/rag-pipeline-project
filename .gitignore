@@ -28,3 +28,6 @@ solution/reports/*.json
 storage/
 shots/tmp/
 node_modules/
+
+# Static demo
+demo-dist/

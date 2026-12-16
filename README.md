@@ -108,3 +108,9 @@ threshold lab, the attack gallery, the reviewer log and the MLflow experiment.
 ## Submission questions
 
 Answered in the [evaluation report](reports/evaluation_report.md#answers-to-the-submission-questions).
+
+## Static demo (GitHub Pages)
+
+`uv run python scripts/export_demo_snapshot.py` records the Playground examples (real live runs) and the report data
+from the running app into `demo-data/`; `uv run python scripts/build_demo.py` builds `demo-dist/` (git-ignored) from
+`web/` with demo mode on: example chips replay the recorded runs, free text is off, and the normal app is unchanged.
