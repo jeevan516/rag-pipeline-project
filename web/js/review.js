@@ -1,4 +1,4 @@
-import { api } from "./api.js";
+import { api, isDemo } from "./api.js";
 import { badge, clear, h, skeleton, statusBadge } from "./ui.js";
 
 const REASON_LABEL = {
@@ -18,7 +18,7 @@ function entailBadge(en) {
 
 // Approve / flag controls for one request; reused under the playground answer and in the review log.
 export function reviewControls(requestId, current, onDone) {
-  if (!requestId) return null;
+  if (!requestId || isDemo()) return null;
   const status = h("span", { class: "small", role: "status" }, current ? `Your verdict: ${current.verdict}${current.reason ? ` (${REASON_LABEL[current.reason]})` : ""}` : "");
   const send = async (body) => {
     try { const r = await api("/api/review", { request_id: requestId, ...body }); status.textContent = `Saved: ${r.verdict}${r.reason ? ` (${REASON_LABEL[r.reason]})` : ""}.`; if (onDone) onDone(r); form.hidden = true; }
