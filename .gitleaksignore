@@ -1,0 +1,3 @@
+# Reviewed false positives (25 Dec 2026): test fixtures, hashes, public extension key, UI storage key names.
+b3a4196a5df586e04ab1601cd912d52090b4736d:tests/test_data_integrity.py:generic-api-key:23
+b3a4196a5df586e04ab1601cd912d52090b4736d:tests/test_data_integrity.py:generic-api-key:30
